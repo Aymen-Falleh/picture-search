@@ -1,0 +1,22 @@
+# secrets
+.env
+*.env
+!.env.example
+# private: pictures, face data, models
+/data/
+/photos/*
+!/photos/.gitkeep
+/testset/images/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+# browser test artifacts
+.playwright-mcp/
+.DS_Store

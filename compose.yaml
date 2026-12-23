@@ -1,8 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      network: host # avoids flaky DNS inside the build
+    build: .
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"

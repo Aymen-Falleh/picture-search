@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: .
+      network: host # avoids flaky DNS inside the build
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    volumes:
+      - ${PHOTOS_DIR:-./photos}:/photos:ro
+      - ./data:/data
+    mem_limit: 1536m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped

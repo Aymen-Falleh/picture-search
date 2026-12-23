@@ -1,0 +1,13 @@
+.git
+.env
+data
+photos
+testset
+demo
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.playwright-mcp

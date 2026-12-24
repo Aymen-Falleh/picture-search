@@ -39,7 +39,7 @@ try {
 
   // keyboard only: search, walk the results, open, move on, close
   await page.keyboard.press("/");
-  await page.keyboard.type("a cat on a sofa");
+  await page.keyboard.type("a cat");
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: /match/ }).waitFor();
   check("search by keyboard", /pictures match/.test(await title()), await title());

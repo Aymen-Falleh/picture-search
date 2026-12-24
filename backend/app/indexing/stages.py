@@ -69,16 +69,18 @@ def load_pets():
     import numpy as np
 
     from app.indexing.embed import ImageEmbedder
-    from app.indexing.pets import PetFinder, crop
+    from app.indexing.pets import KindTeller, PetFinder, crop
     from app.indexing.thumbs import open_copy
 
+    tell = KindTeller()  # first, so its text model is gone before the others load
     finder, embed = PetFinder(), ImageEmbedder()
 
     def work(photo):
         image = open_copy(photo["id"])
-        found = [
-            (p.kind, p.box, p.score, embed(crop(image, p.box))) for p in finder(np.asarray(image))
-        ]
+        found = []
+        for pet in finder(np.asarray(image)):
+            vector = embed(crop(image, pet.box))
+            found.append((tell(vector), pet.box, pet.score, vector))
         return save_sightings(photo["id"], ("cat", "dog"), found)
 
     return work
@@ -109,7 +111,7 @@ STAGES = [
     Stage("copies", 1, load_copies),
     Stage("embed", 1, load_embed),
     Stage("faces", 1, load_faces),
-    Stage("pets", 1, load_pets),
+    Stage("pets", 2, load_pets),
     Stage("text", 1, load_text),
 ]
 

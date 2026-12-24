@@ -8,6 +8,7 @@
   --color-house: oklch(0.17 0.065 286);
   --color-wing: oklch(0.225 0.08 286);
   --color-rail: oklch(0.42 0.1 286);
+  --color-edge: oklch(0.6 0.09 286);
   --color-tungsten: oklch(0.95 0.035 85);
   --color-dim: oklch(0.79 0.045 290);
   --color-alarm: oklch(0.78 0.14 30);
@@ -35,7 +36,7 @@
     line-height: 1.45;
     scrollbar-color: var(--color-rail) var(--color-house);
     accent-color: var(--color-tungsten);
-    caret-color: var(--gel-0);
+    caret-color: var(--color-tungsten);
   }
   h1,
   h2,
@@ -70,7 +71,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 1px solid var(--color-rail);
+    border: 1px solid var(--color-edge);
     padding: 0.35rem 0.95rem;
     font-weight: 600;
     white-space: nowrap;
@@ -99,7 +100,7 @@
   .field {
     min-height: 2.6rem;
     min-width: 0;
-    border: 1px solid var(--color-rail);
+    border: 1px solid var(--color-edge);
     background: var(--color-house);
     padding: 0.35rem 0.75rem;
   }
@@ -123,25 +124,50 @@
     align-items: center;
     gap: 0.6rem;
     padding: 0.2rem 1.6rem 0.2rem 0.2rem;
-    background: color-mix(in oklch, var(--gel) 24%, var(--color-house));
+    background: oklch(from var(--gel) 0.35 0.09 h);
     color: var(--color-tungsten);
     font-weight: 650;
     white-space: nowrap;
+    user-select: none;
     mask: var(--hole);
     transition: background-color 0.25s var(--ease-cue), color 0.15s;
   }
   .gel:hover {
-    background: color-mix(in oklch, var(--gel) 42%, var(--color-house));
+    background: oklch(from var(--gel) 0.43 0.11 h);
   }
   .gel[aria-pressed="true"] {
     background: var(--gel);
     color: var(--color-house);
+  }
+  .gel[data-dragged] {
+    background: var(--gel);
+    color: var(--color-house);
+    mix-blend-mode: screen;
+  }
+  .gel[data-over] {
+    background: var(--gel);
+  }
+  .gel:is([data-over], [data-aimed]) {
+    color: transparent; /* the pair's names are written above instead */
   }
   .gel:focus-visible {
     outline-offset: -4px;
   }
   .gel[aria-pressed="true"]:focus-visible {
     outline-color: var(--color-house);
+  }
+  @media (pointer: fine) {
+    .gel {
+      cursor: grab;
+    }
+    .gel[data-dragged] {
+      cursor: grabbing;
+    }
+  }
+  @media (max-width: 40rem) {
+    .gel[aria-pressed="true"] {
+      order: -1; /* lit names stay in view on narrow screens */
+    }
   }
   .gel img {
     width: 2.5rem;
@@ -161,6 +187,72 @@
   }
   .stage::-moz-progress-bar {
     background: var(--color-tungsten);
+  }
+
+  /* On the stage, bars have no edge: the dark behind the words thins out into the pictures. */
+  .shade-down,
+  .shade-up,
+  .stage-title {
+    position: relative;
+    isolation: isolate;
+  }
+  .shade-down::before,
+  .shade-up::before,
+  .stage-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0;
+  }
+  .shade-down::before {
+    bottom: -3rem;
+    background: linear-gradient(color-mix(in oklch, var(--color-house) 90%, transparent) 45%, transparent);
+  }
+  /* With a title below, both shades meet as one instead of dimming the title. */
+  .shade-down:has(~ main .stage-title)::before {
+    bottom: 0;
+    background: color-mix(in oklch, var(--color-house) 86%, transparent);
+  }
+  .shade-up::before {
+    top: -5rem;
+    background: linear-gradient(
+      transparent,
+      color-mix(in oklch, var(--color-house) 90%, transparent) 6rem,
+      var(--color-house)
+    );
+  }
+  .stage-title::before {
+    bottom: -0.75rem;
+    background: linear-gradient(
+      color-mix(in oklch, var(--color-house) 86%, transparent) calc(100% - 0.75rem),
+      transparent
+    );
+  }
+  .appear-late {
+    animation: appear 0.3s 0.6s var(--ease-cue) backwards;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* An opened picture: the stage goes dark behind it instead of vanishing. */
+  .photo-view {
+    animation: darken 0.3s var(--ease-cue);
+  }
+  .photo-view .side {
+    animation: appear 0.35s 0.08s var(--ease-cue) backwards;
+  }
+  .photo-view.leaving {
+    opacity: 0;
+    transition: opacity 0.16s;
+  }
+  @keyframes darken {
+    from {
+      background-color: transparent;
+    }
   }
 
   /* Rows of pictures at their own proportions, no cropping worth noticing. */
@@ -198,7 +290,7 @@
     outline-offset: -3px;
   }
   .rows.unlit img {
-    opacity: 0.42;
+    opacity: 0.66;
   }
   .rows.unlit button:is(:hover, :focus-visible) img {
     opacity: 1;
@@ -220,5 +312,7 @@
   ::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 }

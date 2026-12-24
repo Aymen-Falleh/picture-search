@@ -16,9 +16,9 @@ class Limits:
 
 
 LIMITS = {
-    "person": Limits(0.40, 0.50, 0.45),
-    "cat": Limits(0.86, 0.92, 0.88),
-    "dog": Limits(0.86, 0.92, 0.88),
+    "person": Limits(0.42, 0.60, 0.45),
+    "cat": Limits(0.88, 0.92, 0.90),
+    "dog": Limits(0.88, 0.92, 0.90),
 }
 
 

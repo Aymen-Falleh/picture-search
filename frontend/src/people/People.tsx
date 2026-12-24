@@ -153,9 +153,9 @@ function Named({ subject, subjects, onChanged }: { subject: Subject; subjects: S
 
   return (
     <li className="py-3">
-      <details>
+      <details className="peer">
         <summary className="flex items-center gap-4">
-          <span className="size-16 shrink-0 border-b-4 bg-wing" style={{ borderColor: gelColor(subject.id) }}>
+          <span className="size-16 shrink-0 border-b-4 bg-wing" style={{ borderColor: gelColor(subject) }}>
             {subject.cover && <img src={face(subject.cover)} alt="" className="size-full object-cover" />}
           </span>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-4">
@@ -263,7 +263,7 @@ function Named({ subject, subjects, onChanged }: { subject: Subject; subjects: S
           </p>
         </div>
       </details>
-      <Link to={href({ who: [subject.id] })} className="link ml-20 inline-block min-h-8">
+      <Link to={href({ who: [subject.id] })} className="link ml-20 inline-block min-h-8 peer-open:hidden">
         See pictures of {subject.name}
       </Link>
     </li>
@@ -319,7 +319,7 @@ function AddSubject({ onChanged }: { onChanged: () => Promise<unknown> }) {
       <h2 className="text-3xl">Add someone from a picture</h2>
       <p className="mt-1 text-dim">Pick a clear picture. If it shows several faces, the largest one is used.</p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="flex-1 text-dim">
+        <label className="flex-1 text-dim max-sm:basis-full">
           Name
           <input className="field mt-1 block w-full text-tungsten" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </label>

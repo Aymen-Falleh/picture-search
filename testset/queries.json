@@ -283,5 +283,100 @@
   "a golf course",
   "a hamburger",
   "a snake"
- ]
+ ],
+  "text_present": {
+   "\"superheater\"": [
+    "0d93e33260.jpg"
+   ],
+   "\"bevel protractor\"": [
+    "a3dd409e1b.jpg"
+   ],
+   "\"soundhole\"": [
+    "8846f3159a.jpg"
+   ],
+   "\"solar array\"": [
+    "73fca08917.jpg"
+   ],
+   "\"Qatar\"": [
+    "6f866924e6.jpg"
+   ],
+   "\"Burma\"": [
+    "1f5c03c952.jpg"
+   ],
+   "\"Kolkata\"": [
+    "20e1a4341c.jpg"
+   ],
+   "\"cul-de-sac\"": [
+    "d7e2bfcbdc.jpg"
+   ],
+   "\"Boulevard\"": [
+    "bb860689f1.jpg"
+   ],
+   "\"Jamal Khashoggi\"": [
+    "1a8666e309.jpg"
+   ],
+   "a chart about measles cases": [
+    "3a5a9d2ef0.jpg"
+   ],
+   "population of Guinea": [
+    "51e52dcc50.jpg"
+   ],
+   "Bundestagswahl": [
+    "30ab8304c7.jpg"
+   ],
+   "a sign that says he risks his life": [
+    "81743661f4.jpg"
+   ],
+   "the cathedral and the bazaar": [
+    "be6be707dd.jpg"
+   ],
+   "Democratia street sign": [
+    "cb6ffb37f6.jpg"
+   ],
+   "diagram with a high-gain antenna": [
+    "73fca08917.jpg"
+   ],
+   "where does it say Antoni Gampa": [
+    "b18d08c3d8.jpg"
+   ],
+   "Sven Hedin book": [
+    "be6be707dd.jpg"
+   ],
+   "carrer esglesia": [
+    "80a004d0cf.jpg"
+   ]
+  },
+  "text_absent": [
+   "\"invoice\"",
+   "\"library card\"",
+   "\"wifi password\"",
+   "\"happy new year\"",
+   "\"chapter seven\"",
+   "\"Reykjavik\""
+  ],
+  "fresh_present": {
+    "a blue bicycle locked to a metal railing": ["9372c53a87.jpg"],
+    "a cat on a wall at night with glowing eyes": ["08c03d1f09.jpg"],
+    "an old truck loaded with furniture on a dirt road": ["9eb78f20a6.jpg"],
+    "a sign on an empty beach under a blue sky": ["ff9dbe9e82.jpg"],
+    "a fence with a gate by the sea": ["4589a22698.jpg"],
+    "a road through green hills with a white house": ["67b3542f3b.jpg"],
+    "purple sunset reflected in the water": ["4a235e4b53.jpg"],
+    "black and white drawings of cat fur patterns": ["0b01642552.jpg"],
+    "a grassy clearing next to a lake": ["37584e54fa.jpg"],
+    "the coast seen from an airplane": ["2e01bfc7a2.jpg"],
+    "a tabby cat sitting in the grass": ["c3ba3c66ab.jpg"],
+    "a blue sign on a brick wall": ["fa634f51ee.jpg"],
+    "a red car at the end of a country lane": ["58818a956d.jpg"],
+    "a castle hotel above a harbour with a cruise ship": ["033f85c8da.jpg"],
+    "a row of parked bicycles in a city street": ["49f24f87e1.jpg"],
+    "two information signs at the beach": ["962cdb8fa4.jpg"],
+    "people walking along a river bank seen from above": ["7b369f5ef1.jpg"],
+    "children playing on the beach with a dog": ["6e6100e678.jpg"],
+    "a dog reflected in the water": ["a29be0cf71.jpg", "d4345dab40.jpg"],
+    "a pebble beach with a stone breakwater": ["9efee5dc31.jpg"],
+    "a big rock in the sea behind bushes": ["c57b8ff1c1.jpg"],
+    "a brown dog with a harness on a stony beach": ["17615aa020.jpg"],
+    "square slices of pizza on a plate": ["7b14d3e453.jpg"]
+  }
 }

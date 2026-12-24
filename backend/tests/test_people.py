@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import connect
+from app.db import connect, init_db
 from app.main import create_app
 from app.search.service import SearchService
 
@@ -154,3 +154,28 @@ def test_a_doubtful_detection_is_not_used_as_an_example():
     real = Face((0, 0, 0.4, 0.4), 0.94, face("ann", 1))
     assert clearest([patch, real]) is real
     assert clearest([patch]) is None
+
+
+def test_colors_are_not_shared_while_some_are_free(client, family):
+    ann, bob = family
+    colors = {s["id"]: s["color"] for s in client.get("/api/subjects").json()}
+    assert colors[ann] != colors[bob]
+    client.delete(f"/api/subjects/{ann}")
+    new = client.post("/api/subjects", json={"name": "Cleo"}).json()["id"]
+    after = {s["id"]: s["color"] for s in client.get("/api/subjects").json()}
+    assert after[bob] == colors[bob] and after[new] == colors[ann]
+
+
+def test_a_library_from_before_colors_still_opens(client, family):
+    with connect() as db:
+        db.execute("ALTER TABLE subjects DROP COLUMN color")
+    init_db()
+    assert sorted(s["color"] for s in client.get("/api/subjects").json()) == [0, 1]
+
+
+def test_a_wrong_detection_can_be_dismissed(client, family):
+    seen = client.get("/api/photos/4").json()["sightings"]
+    assert client.delete(f"/api/sightings/{seen[0]['id']}").status_code == 204
+    left = client.get("/api/photos/4").json()["sightings"]
+    assert seen[0]["id"] not in {s["id"] for s in left} and len(left) == len(seen) - 1
+    assert client.delete(f"/api/sightings/{seen[0]['id']}").status_code == 404

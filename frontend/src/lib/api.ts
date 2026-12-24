@@ -30,6 +30,7 @@ export type Subject = {
   aliases: string[];
   photos: number;
   cover: number | null;
+  color: number | null;
 };
 export type Group = { kind: Kind; sightings: number[]; photos: number };
 export type Status = {
@@ -42,6 +43,13 @@ export type Status = {
   photos: number;
   ready: number;
   finished: Record<string, number>; // pictures done, per stage
+};
+export type SpaceData = {
+  columns: number;
+  places: [id: number, column: number, row: number][];
+  cell: number;
+  size: number;
+  sheets: { key: string; photos: number[] }[];
 };
 export type Failure = { id: number; path: string; stage: string; error: string };
 
@@ -85,6 +93,7 @@ function upload<T>(path: string, file: File, text = "", signal?: AbortSignal) {
 
 export const api = {
   photos: () => call<Photo[]>("/photos"),
+  space: () => call<SpaceData>("/space"),
   photo: (id: number, signal?: AbortSignal) => call<PhotoDetail>(`/photos/${id}`, { signal }),
   search: (text: string, subjects: number[] | null, mode: Mode, signal?: AbortSignal) =>
     send<Found>("POST", "/search", { text, subjects, mode }, signal),
@@ -105,6 +114,7 @@ export const api = {
     send("POST", `/subjects/${id}/sightings`, { sightings }),
   assign: (sighting: number, subject_id: number | null) =>
     send("POST", `/sightings/${sighting}/assign`, { subject_id }),
+  dismiss: (sighting: number) => send<void>("DELETE", `/sightings/${sighting}`),
   startIndex: () => send("POST", "/index/start"),
   pauseIndex: () => send("POST", "/index/pause"),
   failures: () => call<Failure[]>("/index/errors"),

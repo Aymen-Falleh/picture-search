@@ -16,6 +16,15 @@ router = APIRouter(prefix="/api", tags=["people and pets"])
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
+COLORS = 8
+
+
+def free_color(db: sqlite3.Connection) -> int:
+    """The color fewest names have, so two people only share one when all are taken."""
+    used = [r["color"] for r in db.execute("SELECT color FROM subjects")]
+    return min(range(COLORS), key=used.count)
+
+
 class NewSubject(BaseModel):
     name: Name
     kind: Literal["person", "cat", "dog"] = "person"
@@ -100,7 +109,8 @@ def create(new: NewSubject) -> dict:
         if db.execute("SELECT 1 FROM subjects WHERE name=?", (new.name,)).fetchone():
             raise HTTPException(409, f"“{new.name}” already exists")
         subject_id = db.execute(
-            "INSERT INTO subjects (name, kind) VALUES (?, ?)", (new.name, new.kind)
+            "INSERT INTO subjects (name, kind, color) VALUES (?, ?, ?)",
+            (new.name, new.kind, free_color(db)),
         ).lastrowid
         _set_words(db, subject_id, new.name, new.aliases)
         _confirm(db, _subject(db, subject_id), new.sightings)
@@ -210,6 +220,15 @@ def set_sighting(sighting_id: int, choice: Assignment) -> dict:
             _confirm(db, _subject(db, choice.subject_id), [sighting_id])
     assign()
     return {"id": sighting_id}
+
+
+@router.delete("/sightings/{sighting_id}", status_code=204)
+def dismiss(sighting_id: int) -> None:
+    """The user says there is no face or animal here at all."""
+    with connect() as db:
+        if not db.execute("DELETE FROM sightings WHERE id=?", (sighting_id,)).rowcount:
+            raise HTTPException(404, "Face or animal not found")
+    assign()
 
 
 @router.get("/sightings/{sighting_id}/image")

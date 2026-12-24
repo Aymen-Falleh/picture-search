@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { LazyMotion } from "motion/react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { api, thumb, type Found, type Mode } from "./lib/api";
 import { useLibrary, useStatus } from "./lib/data";
 import { closePhoto, go, href, openPhoto, useRoute, type Route } from "./lib/route";
+import { useSpace } from "./lib/view";
 import { Library, stageLabel } from "./library/Library";
 import { People } from "./people/People";
 import { PhotoView } from "./photo/PhotoView";
@@ -15,7 +17,16 @@ const JOIN: Record<Mode, [string, string]> = {
   only: ["and", "only "],
 };
 
+const Stage = lazy(() => import("./space/Stage"));
+const loadDrag = () => import("./ui/drag").then((d) => d.default);
+const NOBODY: number[] = [];
+const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
+const ENDING: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+const inQuotes = (text: string) => (/["“”]/.test(text) ? text : `“${text}”`);
+const ordinal = (n: number) => `${n}${ENDING[ORDINAL.select(n)]}`;
+
 export function App() {
+  const { deep, able, reduced, choose, giveUp } = useSpace();
   const route = useRoute();
   const { status, lost } = useStatus();
   // While pictures come in, look again every ten of them rather than for each one.
@@ -24,7 +35,10 @@ export function App() {
   const [example, setExample] = useState<{ file: File; preview: string } | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ text: string; again: boolean } | null>(null);
+  const [aimed, setAimed] = useState<number[] | null>(null);
+  // "See all in the grid" applies to that one search and is not remembered.
+  const [gridFor, setGridFor] = useState<object | null>(null);
   const [again, setAgain] = useState(0);
   const [dragging, setDragging] = useState(false);
 
@@ -39,7 +53,7 @@ export function App() {
         : q || who?.length
           ? api.search(q, who, mode, stop.signal)
           : null;
-    setError("");
+    setError(null);
     if (!search) {
       setFound(null);
       setBusy(false);
@@ -54,7 +68,8 @@ export function App() {
       })
       .catch((e: Error) => {
         if (e.name === "AbortError") return;
-        setError(e.message);
+        setFound(null);
+        setError({ text: e.message, again: true });
         setBusy(false);
       });
     return () => stop.abort();
@@ -65,7 +80,7 @@ export function App() {
 
   function useExample(file: File) {
     if (!file.type.startsWith("image/") && !/\.hei[cf]$/i.test(file.name)) {
-      setError("That file is not a picture.");
+      setError({ text: "That file is not a picture. Choose a photo or an image file.", again: false });
       return;
     }
     setExample({ file, preview: URL.createObjectURL(file) });
@@ -73,7 +88,7 @@ export function App() {
   }
 
   // Names the app read in the sentence are shown as switched-on gels, so they can be corrected.
-  const lit = who ?? found?.subjects ?? [];
+  const lit = who ?? found?.subjects ?? NOBODY;
   const usedMode = who ? mode : (found?.mode ?? mode);
   const rest = who || !found?.subjects?.length ? q : found.query;
   const ask = (change: Partial<Route>) => {
@@ -93,7 +108,7 @@ export function App() {
   const [joiner, before] = JOIN[usedMode];
   const asked = [
     lit.length ? before + names(lit, subjects, joiner) : "",
-    rest && `“${rest}”`,
+    rest && inQuotes(rest),
     example && "your example picture",
     like !== null && "pictures like this one",
   ]
@@ -101,7 +116,21 @@ export function App() {
     .join(", ");
 
   const working = status?.state === "running";
+  const flat = !deep || (found !== null && gridFor === found);
+  const stage = view === "pictures" && !flat && Boolean(photos?.length);
+  const lights = useMemo(
+    () => (aimed ?? lit).flatMap((id) => subjects.find((s) => s.id === id) ?? []),
+    [aimed, lit, subjects],
+  );
+  const rank = found?.results.findIndex((r) => r.id === route.photo) ?? -1;
+  const printedOnly = /^["“][^"“”]+["”]$/.test(rest); // then the printed words are the reason
+  const goal = printedOnly ? "" : rest ? inQuotes(rest) : example ? "your example picture" : like !== null ? "the picture you started from" : "";
+  const reason =
+    rank < 0 || !goal
+      ? ""
+      : `${rank ? `The ${ordinal(rank + 1)} closest` : "The closest"} to ${goal}${lit.length ? "" : `, of ${found!.searched.toLocaleString("en")} pictures`}`;
   return (
+    <LazyMotion features={loadDrag} strict>
     <div
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -119,7 +148,7 @@ export function App() {
         useExample(file);
       }}
     >
-      <nav aria-label="Main" className="sticky top-0 z-10 flex items-center gap-x-6 bg-house px-4 sm:px-8">
+      <nav aria-label="Main" className={`sticky top-0 z-10 flex flex-wrap items-center gap-x-6 px-4 max-sm:gap-x-4 sm:px-8 ${stage ? "shade-down" : "bg-house"}`}>
         {(
           [
             ["pictures", "Pictures"],
@@ -132,12 +161,12 @@ export function App() {
             to={href({ view: id })}
             aria-current={view === id ? "page" : undefined}
             onClick={() => setExample(null)}
-            className="border-b-2 border-transparent py-3 font-semibold text-dim hover:text-tungsten aria-[current]:border-tungsten aria-[current]:text-tungsten"
+            className="border-b-2 border-transparent py-3 whitespace-nowrap font-semibold text-dim hover:text-tungsten aria-[current]:border-tungsten aria-[current]:text-tungsten"
           >
             {label}
           </Link>
         ))}
-        <p role="status" className="ml-auto truncate text-dim max-sm:hidden">
+        <p role="status" className={`ml-auto truncate text-dim ${lost ? "max-sm:order-last max-sm:basis-full max-sm:pb-2" : "max-sm:hidden"}`}>
           {lost ? (
             <span className="text-alarm">The app stopped answering. Trying again…</span>
           ) : working ? (
@@ -146,19 +175,46 @@ export function App() {
             </span>
           ) : null}
         </p>
+        {view === "pictures" && able && (
+          <button
+            type="button"
+            className="link min-h-11 whitespace-nowrap max-sm:ml-auto"
+            onClick={() => {
+              setGridFor(null);
+              choose(flat ? "space" : "grid");
+            }}
+          >
+            {flat ? "Show space" : "Show grid"}
+          </button>
+        )}
       </nav>
 
       {view === "people" && <People subjects={subjects} refresh={refresh} onChanged={reloadSubjects} />}
       {view === "library" && <Library status={status} />}
       {view === "pictures" && (
         <>
-          <main className="pb-72">
+          {stage && (
+            <Suspense fallback={null}>
+              <Stage
+                photos={photos!}
+                found={found}
+                people={lights}
+                still={reduced}
+                onOpen={openPhoto}
+                onFail={giveUp}
+              />
+            </Suspense>
+          )}
+          <main className={stage ? "" : "pb-72"}>
             <Pictures
               photos={photos}
               status={status}
               found={found}
               asked={asked}
-              error={error || libraryError}
+              error={photos ? "" : libraryError}
+              stage={stage}
+              onGrid={() => setGridFor(found)}
+              onRetry={() => window.location.reload()}
               onOpen={openPhoto}
             />
           </main>
@@ -170,6 +226,16 @@ export function App() {
               subjects={subjects}
               example={example?.preview ?? (like !== null ? thumb(like) : null)}
               busy={busy}
+              stage={stage}
+              aimed={aimed}
+              onAim={setAimed}
+              problem={
+                error
+                  ? { text: error.text, retry: error.again ? () => setAgain((n) => n + 1) : null }
+                  : libraryError
+                    ? { text: libraryError, retry: () => window.location.reload() }
+                    : null
+              }
               onAsk={(text) => {
                 setAgain((n) => n + 1);
                 if (example) go({ q: text });
@@ -189,6 +255,7 @@ export function App() {
           id={route.photo}
           hit={found?.results.find((r) => r.id === route.photo)}
           asked={lit}
+          reason={reason}
           subjects={subjects}
           previous={at > 0 ? order[at - 1] : null}
           next={at >= 0 && at < order.length - 1 ? order[at + 1] : null}
@@ -204,5 +271,6 @@ export function App() {
         </div>
       )}
     </div>
+    </LazyMotion>
   );
 }

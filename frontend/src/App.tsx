@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { LazyMotion } from "motion/react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { api, thumb, type Found, type Mode } from "./lib/api";
 import { useLibrary, useStatus } from "./lib/data";
 import { closePhoto, go, href, openPhoto, useRoute, type Route } from "./lib/route";
+import { useSpace } from "./lib/view";
 import { Library, stageLabel } from "./library/Library";
 import { People } from "./people/People";
 import { PhotoView } from "./photo/PhotoView";
@@ -15,7 +17,12 @@ const JOIN: Record<Mode, [string, string]> = {
   only: ["and", "only "],
 };
 
+const Stage = lazy(() => import("./space/Stage"));
+const loadDrag = () => import("./ui/drag").then((d) => d.default);
+const NOBODY: number[] = [];
+
 export function App() {
+  const { deep, able, reduced, choose, giveUp } = useSpace();
   const route = useRoute();
   const { status, lost } = useStatus();
   // While pictures come in, look again every ten of them rather than for each one.
@@ -73,7 +80,7 @@ export function App() {
   }
 
   // Names the app read in the sentence are shown as switched-on gels, so they can be corrected.
-  const lit = who ?? found?.subjects ?? [];
+  const lit = who ?? found?.subjects ?? NOBODY;
   const usedMode = who ? mode : (found?.mode ?? mode);
   const rest = who || !found?.subjects?.length ? q : found.query;
   const ask = (change: Partial<Route>) => {
@@ -101,7 +108,10 @@ export function App() {
     .join(", ");
 
   const working = status?.state === "running";
+  const problem = error || libraryError;
+  const stage = deep && Boolean(photos?.length) && !problem;
   return (
+    <LazyMotion features={loadDrag} strict>
     <div
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -146,19 +156,42 @@ export function App() {
             </span>
           ) : null}
         </p>
+        {view === "pictures" && able && (
+          <button
+            type="button"
+            className="link min-h-11 whitespace-nowrap max-sm:ml-auto"
+            onClick={() => choose(deep ? "grid" : "space")}
+          >
+            {deep ? "Show grid" : "Show space"}
+          </button>
+        )}
       </nav>
 
       {view === "people" && <People subjects={subjects} refresh={refresh} onChanged={reloadSubjects} />}
       {view === "library" && <Library status={status} />}
       {view === "pictures" && (
         <>
-          <main className="pb-72">
+          {stage && (
+            <Suspense fallback={null}>
+              <Stage
+                photos={photos!}
+                found={found}
+                people={lit}
+                still={reduced}
+                onOpen={openPhoto}
+                onFail={giveUp}
+              />
+            </Suspense>
+          )}
+          <main className={stage ? "" : "pb-72"}>
             <Pictures
               photos={photos}
               status={status}
               found={found}
               asked={asked}
-              error={error || libraryError}
+              error={problem}
+              stage={stage}
+              onGrid={() => choose("grid")}
               onOpen={openPhoto}
             />
           </main>
@@ -204,5 +237,6 @@ export function App() {
         </div>
       )}
     </div>
+    </LazyMotion>
   );
 }

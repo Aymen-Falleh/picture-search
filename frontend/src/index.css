@@ -127,6 +127,7 @@
     color: var(--color-tungsten);
     font-weight: 650;
     white-space: nowrap;
+    user-select: none;
     mask: var(--hole);
     transition: background-color 0.25s var(--ease-cue), color 0.15s;
   }
@@ -135,6 +136,15 @@
   }
   .gel[aria-pressed="true"] {
     background: var(--gel);
+    color: var(--color-house);
+  }
+  .gel[data-dragged] {
+    background: var(--gel);
+    color: var(--color-house);
+    mix-blend-mode: screen;
+  }
+  .gel[data-over] {
+    background: color-mix(in oklch, var(--gel) 70%, white);
     color: var(--color-house);
   }
   .gel:focus-visible {
@@ -161,6 +171,21 @@
   }
   .stage::-moz-progress-bar {
     background: var(--color-tungsten);
+  }
+
+  /* Keeps the words readable where a beam passes behind them. */
+  .stage-title::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -3rem;
+    z-index: -1;
+    background: linear-gradient(
+      color-mix(in oklch, var(--color-house) 82%, transparent) 70%,
+      transparent
+    );
+  }
+  .stage-title p {
+    color: var(--color-tungsten);
   }
 
   /* Rows of pictures at their own proportions, no cropping worth noticing. */

@@ -50,17 +50,19 @@ export function SearchDock(props: Props) {
   const asked = Boolean(text || who.length || example);
   return (
     <section
+      id="dock"
       aria-label="Search"
       className="fixed inset-x-0 bottom-0 z-10 bg-house px-4 pt-4 pb-5 sm:px-8 sm:pb-7"
     >
       {subjects.length > 0 && (
-        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
-          <div role="group" aria-label="People and pets" className="flex shrink-0 gap-2">
+        <div className="mb-3 flex items-center gap-2 pb-1 max-sm:overflow-x-auto sm:flex-wrap">
+          <div role="group" aria-label="People and pets" className="flex gap-2 max-sm:shrink-0 sm:flex-wrap">
             {subjects.map((s) => (
               <Gel
                 key={s.id}
                 subject={s}
                 lit={who.includes(s.id)}
+                onPair={(other) => props.onWho([...new Set([...who, s.id, other])], draft.trim())}
                 onToggle={() =>
                   props.onWho(
                     who.includes(s.id) ? who.filter((id) => id !== s.id) : [...who, s.id],
@@ -102,7 +104,7 @@ export function SearchDock(props: Props) {
           placeholder={example ? "Add words, or leave empty" : "Describe it, or name someone"}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="min-w-0 basis-full border-b-2 border-tungsten bg-transparent pb-1 font-bill text-[2.1rem] leading-tight font-bold outline-offset-4 sm:flex-1 sm:basis-0 sm:text-[3.4rem]"
+          className="min-w-0 basis-full border-b-2 border-tungsten bg-transparent pb-1 font-bill text-[2.1rem] leading-tight font-bold outline-none focus:border-(--gel-0) focus:shadow-[0_2px_0_var(--gel-0)] sm:flex-1 sm:basis-0 sm:text-[3.4rem]"
         />
         <button type="submit" className="btn btn-lit sm:min-h-14 sm:px-6" disabled={busy}>
           {busy ? "Looking" : "Find"} <Search />

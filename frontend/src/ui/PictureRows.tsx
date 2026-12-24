@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { fileName, thumb, type Photo } from "../lib/api";
+import { setOrigin } from "../lib/origin";
 
 type Props = { photos: Photo[]; label: string; unlit?: boolean; onOpen: (id: number) => void };
 
@@ -51,7 +52,10 @@ export function PictureRows({ photos, label, unlit = false, onOpen }: Props) {
             type="button"
             tabIndex={i === active ? 0 : -1}
             onFocus={() => setCurrent(i)}
-            onClick={() => onOpen(photo.id)}
+            onClick={(e) => {
+              setOrigin(e.currentTarget.getBoundingClientRect());
+              onOpen(photo.id);
+            }}
           >
             <img src={thumb(photo.id)} alt={fileName(photo.path)} loading="lazy" decoding="async" />
           </button>

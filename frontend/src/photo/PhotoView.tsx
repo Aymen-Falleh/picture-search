@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, face, fileName, large, thumb, type Hit, type PhotoDetail, type Sighting, type Subject } from "../lib/api";
+import { takeOrigin } from "../lib/origin";
 import { gelColor } from "../ui/Gel";
 import { Close, Next, Previous } from "../ui/icons";
 import { NameForm } from "../ui/NameForm";
@@ -21,6 +22,7 @@ export function PhotoView(props: Props) {
   const { id, hit, subjects, previous, next, onMove, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [photo, setPhoto] = useState<PhotoDetail | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [pointed, setPointed] = useState<number | null>(null);
 
@@ -44,6 +46,21 @@ export function PhotoView(props: Props) {
     });
     return () => stop.abort();
   }, [load]);
+
+  // The picture continues from where it was on the page instead of appearing out of nowhere.
+  const shown = photo !== null;
+  useLayoutEffect(() => {
+    if (!shown || !frame.current) return;
+    const from = takeOrigin();
+    if (!from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = frame.current.getBoundingClientRect();
+    const x = from.left + from.width / 2 - to.left - to.width / 2;
+    const y = from.top + from.height / 2 - to.top - to.height / 2;
+    frame.current.animate(
+      [{ transform: `translate(${x}px, ${y}px) scale(${from.height / to.height})` }, { transform: "none" }],
+      { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
+  }, [shown]);
 
   async function changed() {
     await Promise.all([load(), props.onChanged()]);
@@ -69,6 +86,7 @@ export function PhotoView(props: Props) {
         <div className="relative grid min-h-[50dvh] place-items-center p-3 sm:p-6">
           {photo && (
             <div
+              ref={frame}
               className="relative max-w-full"
               style={{
                 aspectRatio: ratio,

@@ -43,6 +43,13 @@ export type Status = {
   ready: number;
   finished: Record<string, number>; // pictures done, per stage
 };
+export type SpaceData = {
+  columns: number;
+  places: [id: number, column: number, row: number][];
+  cell: number;
+  size: number;
+  sheets: { key: string; photos: number[] }[];
+};
 export type Failure = { id: number; path: string; stage: string; error: string };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -85,6 +92,7 @@ function upload<T>(path: string, file: File, text = "", signal?: AbortSignal) {
 
 export const api = {
   photos: () => call<Photo[]>("/photos"),
+  space: () => call<SpaceData>("/space"),
   photo: (id: number, signal?: AbortSignal) => call<PhotoDetail>(`/photos/${id}`, { signal }),
   search: (text: string, subjects: number[] | null, mode: Mode, signal?: AbortSignal) =>
     send<Found>("POST", "/search", { text, subjects, mode }, signal),

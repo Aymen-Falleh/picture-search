@@ -1,5 +1,6 @@
 import type { Found, Photo, Status, Subject } from "../lib/api";
 import { plural, seconds } from "../lib/api";
+import { FEATURED } from "../space/scene";
 import { href } from "../lib/route";
 import { Link } from "../ui/Link";
 import { PictureRows } from "../ui/PictureRows";
@@ -10,7 +11,9 @@ type Props = {
   found: Found | null;
   asked: string; // what was searched for, in words
   error: string;
+  stage: boolean; // the pictures themselves are shown in the 3D space
   onOpen: (id: number) => void;
+  onGrid: () => void;
 };
 
 export function names(ids: number[], subjects: Subject[], joiner = "and") {
@@ -18,7 +21,7 @@ export function names(ids: number[], subjects: Subject[], joiner = "and") {
   return found.length < 2 ? found.join("") : `${found.slice(0, -1).join(", ")} ${joiner} ${found.at(-1)}`;
 }
 
-export function Pictures({ photos, status, found, asked, error, onOpen }: Props) {
+export function Pictures({ photos, status, found, asked, error, stage, onOpen, onGrid }: Props) {
   if (error) {
     return (
       <div role="alert" className="max-w-[60ch] px-4 pt-16 sm:px-8">
@@ -31,11 +34,26 @@ export function Pictures({ photos, status, found, asked, error, onOpen }: Props)
   if (!photos.length) return <FirstRun status={status} />;
 
   if (!found) {
+    if (stage) return <h1 className="sr-only">Your pictures</h1>;
     return (
       <>
         <h1 className="sr-only">Your pictures</h1>
         <PictureRows photos={photos} label="Your pictures" unlit onOpen={onOpen} />
       </>
+    );
+  }
+
+  if (stage) {
+    const hidden = found.results.length - FEATURED;
+    return (
+      <div className="stage-title pointer-events-none relative isolate px-4 pt-6 sm:px-8">
+        <ResultTitle found={found} asked={asked} />
+        {hidden > 0 && (
+          <button type="button" className="link pointer-events-auto absolute top-8 right-8" onClick={onGrid}>
+            See all {found.results.length} in the grid
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -47,18 +65,7 @@ export function Pictures({ photos, status, found, asked, error, onOpen }: Props)
 
   return (
     <div className="px-4 pt-6 sm:px-8">
-      <header className="mb-6" aria-live="polite">
-        <h1 className="text-5xl sm:text-7xl">
-          {strong.length
-            ? `${plural(strong.length, "picture")} ${strong.length === 1 ? "matches" : "match"}`
-            : weak.length
-              ? "Nothing certain"
-              : "No good match"}
-        </h1>
-        <p className="mt-2 text-lg text-dim">
-          {asked} · looked at {plural(found.searched, "picture")} in {seconds(found.ms)}
-        </p>
-      </header>
+      <ResultTitle found={found} asked={asked} />
       {strong.length > 0 && <PictureRows photos={strong} label="Matches" onOpen={onOpen} />}
       {weak.length > 0 && (
         <section className="mt-10">
@@ -80,6 +87,24 @@ export function Pictures({ photos, status, found, asked, error, onOpen }: Props)
         </section>
       )}
     </div>
+  );
+}
+
+function ResultTitle({ found, asked }: { found: Found; asked: string }) {
+  const strong = found.results.filter((r) => r.strong).length;
+  return (
+      <header id="result-title" className="mb-6 w-fit" aria-live="polite">
+      <h1 className="text-5xl sm:text-7xl">
+        {strong
+          ? `${plural(strong, "picture")} ${strong === 1 ? "matches" : "match"}`
+          : found.results.length
+            ? "Nothing certain"
+            : "No good match"}
+      </h1>
+      <p className="mt-2 text-lg text-dim">
+        {asked} · looked at {plural(found.searched, "picture")} in {seconds(found.ms)}
+      </p>
+    </header>
   );
 }
 

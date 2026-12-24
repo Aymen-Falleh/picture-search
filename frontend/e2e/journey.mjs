@@ -1,16 +1,40 @@
-// The whole journey on a running app with the test pictures. Used through Playwright.
-async (page) => {
-  const base = "http://127.0.0.1:8020/";
-  const problems = [];
-  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
-  page.on("pageerror", (e) => problems.push(e.message));
-  const done = [];
-  const check = (name, ok, detail = "") => done.push(`${ok ? "ok  " : "FAIL"} ${name} ${ok ? "" : detail}`);
-  const title = () => page.locator("h1").first().innerText();
-  const focus = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.innerText ?? document.activeElement?.tagName);
+// The whole journey on a running app that holds the test pictures and at least three names.
+// Usage: node e2e/journey.mjs [address]     CHROME=/path/to/chrome to use another browser
+import { chromium } from "playwright-core";
 
-  await page.setViewportSize({ width: 1440, height: 900 });
+const base = process.argv[2] ?? "http://127.0.0.1:8000/";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
+  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl-egl"],
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.setDefaultTimeout(10_000);
+const problems = [];
+page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+page.on("pageerror", (e) => problems.push(e.message));
+const done = [];
+
+/** Any one spot on the stage may be a gap between pictures, so a few are tried. */
+async function clickPicture() {
+  for (const [x, y] of [[720, 400], [500, 300], [900, 300], [400, 550], [1000, 550]]) {
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(700);
+    if (await page.locator("dialog[open]").count()) {
+      await page.keyboard.press("Escape");
+      return true;
+    }
+  }
+  return false;
+}
+
+const check = (name, ok, detail = "") => done.push(`${ok ? "ok  " : "FAIL"} ${name} ${ok ? "" : detail}`);
+const title = () => page.locator("h1").first().innerText();
+const focus = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.innerText ?? document.activeElement?.tagName);
+
+try {
+  // the flat grid first: everything must work without the 3D space
   await page.goto(base);
+  await page.getByRole("button", { name: "Show grid" }).click();
   await page.locator(".rows button").first().waitFor();
 
   // keyboard only: search, walk the results, open, move on, close
@@ -81,19 +105,66 @@ async (page) => {
   await page.locator("summary", { hasText: "Test name" }).waitFor();
   check("a group gets a name", (await page.locator("details").count()) === before + 1);
   await page.locator("summary", { hasText: "Test name" }).click();
-  await page.screenshot({ path: "/tmp/shots/s-edit.png", fullPage: true });
   await page.getByRole("button", { name: "Forget Test name…" }).click();
   await page.getByRole("button", { name: "Forget Test name", exact: true }).click();
   await page.waitForTimeout(900);
   check("a name can be forgotten", (await page.locator("details").count()) === before);
 
-  await page.goto(base + "?view=library");
+  // the 3D space
+  await page.goto(base);
+  await page.getByRole("button", { name: "Show space" }).click();
+  await page.locator("canvas").waitFor();
+  await page.waitForTimeout(2500);
+  check("a picture on stage can be clicked", await clickPicture());
+  await page.getByRole("textbox").fill("a cat on a sofa");
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: /match/ }).waitFor();
+  await page.waitForTimeout(1300);
+  const matches = page.getByRole("list", { name: "Matches" }).getByRole("button");
+  check("matches on stage are real buttons", (await matches.count()) > 3, await matches.count());
+  const inside = await matches.evaluateAll((all) => {
+    const title = document.getElementById("result-title").getBoundingClientRect().bottom;
+    const dock = document.getElementById("dock").getBoundingClientRect().top;
+    return all.every((b) => {
+      const r = b.getBoundingClientRect();
+      return r.top >= title && r.bottom <= dock + 1 && r.left >= 0 && r.right <= innerWidth + 1;
+    });
+  });
+  check("matches fit between title and search field", inside);
+  await matches.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  check("a match on stage opens by keyboard", (await page.locator("dialog[open]").count()) === 1);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Clear the search" }).click();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: "/tmp/shots/s-lib.png" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base + "?q=a+cat+on+a+sofa");
+  const from = await page.locator("[data-gel]").nth(0).boundingBox();
+  const onto = await page.locator("[data-gel]").nth(2).boundingBox();
+  await page.mouse.move(from.x + 60, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 90, from.y + 14, { steps: 5 });
+  await page.mouse.move(onto.x + 70, onto.y + 20, { steps: 10 });
+  await page.mouse.up();
   await page.waitForTimeout(900);
-  await page.screenshot({ path: "/tmp/shots/s-phone.png" });
+  check("dragging one gel onto another asks for both", (await pressed.count()) === 2, page.url());
+
+  // reduced motion and phones start with the grid
+  for (const [name, options] of [
+    ["reduced motion", { reducedMotion: "reduce" }],
+    ["a phone", { viewport: { width: 390, height: 844 } }],
+  ]) {
+    const other = await browser.newPage(options);
+    await other.goto(base);
+    await other.locator(".rows button").first().waitFor();
+    const wide = await other.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(`${name} starts with the grid`, (await other.locator("canvas").count()) === 0 && wide <= 0, wide);
+    await other.close();
+  }
   check("no console errors", !problems.length, problems.join(" | "));
-  return done.join("\n");
+} catch (error) {
+  done.push(`FAIL stopped early: ${error.message.split("\n")[0]}`);
+} finally {
+  await browser.close();
 }
+console.log(done.join("\n"));
+process.exitCode = done.some((line) => line.startsWith("FAIL")) ? 1 : 0;

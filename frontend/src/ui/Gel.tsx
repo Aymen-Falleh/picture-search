@@ -1,20 +1,74 @@
+import * as m from "motion/react-m";
+import { useRef } from "react";
 import { face, type Subject } from "../lib/api";
 
 export const gelColor = (subject: number) => `var(--gel-${(subject - 1) % 8})`;
 
-type Props = { subject: Subject; lit: boolean; onToggle: () => void };
+type Props = {
+  subject: Subject;
+  lit: boolean;
+  onToggle: () => void;
+  onPair: (other: number) => void; // dropped on someone else
+};
 
-export function Gel({ subject, lit, onToggle }: Props) {
+const canDrag = window.matchMedia("(pointer: fine)").matches;
+
+/** The other gel under the pointer, looking through the one being dragged. */
+function under(x: number, y: number, self: Element | null) {
+  for (const element of document.elementsFromPoint(x, y)) {
+    const gel = element.closest<HTMLElement>("[data-gel]");
+    if (gel && gel !== self) return gel;
+  }
+  return null;
+}
+
+export function Gel({ subject, lit, onToggle, onPair }: Props) {
+  const self = useRef<HTMLButtonElement>(null);
+  const target = useRef<HTMLElement | null>(null);
+  const dragged = useRef(false);
+
+  function aim(next: HTMLElement | null) {
+    if (target.current === next) return;
+    target.current?.removeAttribute("data-over");
+    next?.setAttribute("data-over", "");
+    target.current = next;
+  }
+
   return (
-    <button
+    <m.button
+      ref={self}
       type="button"
       className="gel shrink-0"
+      data-gel={subject.id}
       aria-pressed={lit}
       style={{ "--gel": gelColor(subject.id) }}
-      onClick={onToggle}
+      drag={canDrag}
+      dragSnapToOrigin
+      dragMomentum={false}
+      dragTransition={{ bounceStiffness: 700, bounceDamping: 50 }}
+      whileDrag={{ zIndex: 30, rotate: -2 }}
+      onDragStart={() => {
+        dragged.current = true;
+        self.current?.setAttribute("data-dragged", "");
+      }}
+      onDrag={(event) => {
+        const { clientX, clientY } = event as PointerEvent;
+        aim(under(clientX, clientY, self.current));
+      }}
+      onDragEnd={() => {
+        self.current?.removeAttribute("data-dragged");
+        const other = target.current?.dataset.gel;
+        aim(null);
+        if (other) onPair(Number(other));
+        // The click that ends a drag is not a click on the gel.
+        setTimeout(() => (dragged.current = false));
+      }}
+      onClick={() => {
+        if (!dragged.current) onToggle();
+      }}
     >
-      {subject.cover ? <img src={face(subject.cover)} alt="" /> : <span className="w-1" />}
+      {subject.cover ? <img src={face(subject.cover)} alt="" draggable={false} /> : <span className="w-1" />}
       {subject.name}
-    </button>
+    </m.button>
   );
 }

@@ -13,6 +13,8 @@ type Props = {
 };
 
 const canDrag = window.matchMedia("(pointer: fine)").matches;
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+const AT_ONCE = { bounceStiffness: 10_000, bounceDamping: 200 }; // critically damped, about 30 ms
 
 /** The other gel under the pointer, looking through the one being dragged. */
 function under(x: number, y: number, self: Element | null) {
@@ -48,8 +50,8 @@ export function Gel({ subject, lit, onToggle, onPair, onAim }: Props) {
       drag={canDrag}
       dragSnapToOrigin
       dragMomentum={false}
-      dragTransition={{ bounceStiffness: 700, bounceDamping: 50 }}
-      whileDrag={{ zIndex: 30, rotate: -2 }}
+      dragTransition={still.matches ? AT_ONCE : { bounceStiffness: 700, bounceDamping: 50 }}
+      whileDrag={{ zIndex: 30, rotate: still.matches ? 0 : -2 }}
       onDragStart={() => {
         dragged.current = true;
         self.current?.setAttribute("data-dragged", "");

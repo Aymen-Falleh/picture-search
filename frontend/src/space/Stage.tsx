@@ -7,7 +7,7 @@ import { gelColor } from "../ui/Gel";
 import { rove } from "../ui/roving";
 import { CAMERA, FEATURED, FOV, Scene, viewHeight, type Box, type Placed, type Shown } from "./scene";
 
-const HOUSE = "#0d0626";
+const HOUSE = "#0e082a"; // the same as --color-house
 const BACK = 14; // how far behind the front plane the beams are
 const SHARP = 40; // pictures shown with their own, larger image
 
@@ -583,7 +583,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
     const p = pace.current;
     const gap = p.last ? time - p.last : 16;
     const delta = Math.min(50, gap);
-    let busy = world.step(time, delta);
+    let busy = world.step(time, delta, still);
 
     // The camera glides to its goal.
     const { goal } = eye.current;

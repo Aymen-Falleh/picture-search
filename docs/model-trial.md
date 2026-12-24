@@ -27,3 +27,8 @@ licensed pictures. Run it again with `uv run python -m eval.trial <step>` in `ba
   correct results from 92% to 84%.
 - People: a match needs a similarity of 0.4; matches above 0.5 serve as extra references. This raised
   pictures found from 67% to 78%.
+- Raised later to 0.42 and 0.6, which reaches 95% correct (see search-quality.md).
+- Pets: the detector was first fed the colors in the wrong order. With that fixed, a lower limit
+  (0.25) and a second, closer look when an animal shows faintly, it notices the pet in 53 of 60
+  pictures instead of 39. The picture model then decides between cat and dog.
+- AuraFace was tried as a larger face model and gave no better results.

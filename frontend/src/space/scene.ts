@@ -111,7 +111,8 @@ export class Scene {
       next[i * 5 + 2] = this.home[i * 5 + 2] - 6;
       next[i * 5 + 4] = beams ? 0.012 : 0.05; // beams need a dark room
     }
-    for (const r of ordered) next[this.at.get(r.id)! * 5 + 4] = 0.4;
+    // Matches without a place in front stay visible, unless a beam would color them.
+    if (!beams) for (const r of ordered) next[this.at.get(r.id)! * 5 + 4] = 0.4;
 
     const order = new Map<number, number>();
     front.forEach((id, place) => {
@@ -156,7 +157,7 @@ export class Scene {
   }
 
   /** Moves everything to where it belongs at `time`. False once nothing moves any more. */
-  step(time: number, delta: number): boolean {
+  step(time: number, delta: number, still: boolean): boolean {
     const { now, from, to, wait } = this;
     let busy = false;
     if (this.moving) {
@@ -175,7 +176,7 @@ export class Scene {
     }
     for (const [i, value] of this.lift) {
       const goal = i === this.hovered ? 1 : 0;
-      const next = value + (goal - value) * (1 - Math.exp(-delta / 70));
+      const next = value + (goal - value) * (still ? 1 : 1 - Math.exp(-delta / 70));
       const settled = Math.abs(goal - next) < 0.01;
       const lift = settled ? goal : next;
       const o = i * 5;

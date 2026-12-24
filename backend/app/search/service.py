@@ -45,7 +45,7 @@ class Models:
             if kind == "person":
                 found = FaceReader()(pixels)
             else:
-                found = [p for p in PetFinder()(pixels) if p.kind == kind]
+                found = PetFinder()(pixels)  # the user already said which animal it is
             best = clearest(found)
             if best is None:
                 return None

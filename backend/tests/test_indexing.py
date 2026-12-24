@@ -20,7 +20,8 @@ def recorder(log, fail=(), on_photo=lambda photo: None):
                 raise ValueError("broken file")
             log.append(photo["path"])
             return lambda db: db.execute(
-                "INSERT OR REPLACE INTO embeddings VALUES (?, ?)", (photo["id"], b"v")
+                "INSERT OR REPLACE INTO embeddings (photo_id, vector) VALUES (?, ?)",
+                (photo["id"], b"v"),
             )
 
         return work

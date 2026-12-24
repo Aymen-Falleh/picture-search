@@ -5,7 +5,7 @@ are guitars. How far a picture stands out from the library's typical score separ
 (measured in docs/search-quality.md).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -29,6 +29,7 @@ class Hit:
     photo_id: int
     score: float  # stand-out compared with the best result, 0 to 1
     strong: bool
+    text: str | None = None  # the printed words that matched
 
 
 def stand_out(similarity: np.ndarray, typical: np.ndarray | None = None) -> np.ndarray:
@@ -56,3 +57,25 @@ def pick(
         for i, s in zip(order, share, strict=True)
         if s >= scale.maybe
     ]
+
+
+def add_printed(hits: list[Hit], printed: dict, allowed: set[int], limit: int) -> list[Hit]:
+    """Joins pictures that look right with pictures whose printed text matches.
+
+    One matching word among many is a hint; all of the words, or several, are a result.
+    """
+    found = {h.photo_id: h for h in hits}
+    totals = {h.photo_id: h.score for h in hits}
+    for photo, words in printed.items():
+        if photo not in allowed:
+            continue
+        looks = found.get(photo)
+        if looks is None and words.coverage < 1 and words.matched < 2:
+            continue
+        several = words.matched >= 2
+        totals[photo] = totals.get(photo, 0) + words.coverage * (1 if several else 0.5)
+        strong = (looks is not None and looks.strong) or (several and words.coverage >= 0.5)
+        found[photo] = Hit(photo, 0, strong or words.coverage == 1, words.snippet)
+    best = max(totals.values(), default=1) or 1
+    order = sorted(found, key=lambda p: -totals[p])[:limit]
+    return [replace(found[p], score=round(totals[p] / best, 3)) for p in order]

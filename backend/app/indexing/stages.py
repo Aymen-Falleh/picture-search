@@ -84,11 +84,33 @@ def load_pets():
     return work
 
 
+def load_text():
+    import numpy as np
+
+    from app.indexing.ocr import TextReader
+    from app.indexing.thumbs import open_copy
+
+    reader = TextReader()
+
+    def work(photo):
+        text = reader(np.asarray(open_copy(photo["id"])))
+
+        def save(db):
+            db.execute("DELETE FROM ocr WHERE rowid=?", (photo["id"],))
+            if text:
+                db.execute("INSERT INTO ocr (rowid, text) VALUES (?, ?)", (photo["id"], text))
+
+        return save
+
+    return work
+
+
 STAGES = [
     Stage("copies", 1, load_copies),
     Stage("embed", 1, load_embed),
     Stage("faces", 1, load_faces),
     Stage("pets", 1, load_pets),
+    Stage("text", 1, load_text),
 ]
 
 

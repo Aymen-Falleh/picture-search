@@ -7,7 +7,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image
 
-from app.search import rank, who
+from app.search import rank, who, words
 from app.search.library import Library
 from app.search.parser import Parsed, parse
 
@@ -84,22 +84,33 @@ class SearchService:
         start = time.perf_counter()
         vectors = self.library.vectors()
         text = " ".join(text.split())
+        described, quotes = words.split_quotes(text)
+        printed = words.find(described, quotes) if text else {}
+        allowed = {int(i) for i in vectors.ids} if among is None else set(among)
+        if quotes:  # quoted words must be printed in the picture
+            among = [p for p in (printed if among is None else among) if p in printed]
+            allowed = set(among)
         hits: list[rank.Hit] = []
         closest: list[int] = []
-        if len(vectors.ids) and (text or example is not None):
-            ids, value, scale = self._values(vectors, text, example, exclude)
+        if len(vectors.ids) and (described or example is not None):
+            ids, value, scale = self._values(vectors, described, example, exclude)
             if among is not None:
                 keep = np.isin(ids, among)
                 ids, value, scale = ids[keep], value[keep], rank.WITH_PEOPLE
             hits = rank.pick(ids, value, scale, limit, small_library=among is None)
+            hits = rank.add_printed(hits, printed, allowed, limit)
             closest = [] if hits else rank.closest(ids, value)
         elif among:
-            hits = [rank.Hit(i, 1.0, True) for i in among]
+            hits = [rank.Hit(i, 1.0, True) for i in among if i in allowed]
+            hits = rank.add_printed(hits, printed, allowed, max(limit, len(hits)))
         return {
             "query": text,
             "searched": len(vectors.ids),
             "ms": round((time.perf_counter() - start) * 1000),
-            "results": [{"id": h.photo_id, "score": h.score, "strong": h.strong} for h in hits],
+            "results": [
+                {"id": h.photo_id, "score": h.score, "strong": h.strong, "text": h.text}
+                for h in hits
+            ],
             "closest": closest,
         }
 

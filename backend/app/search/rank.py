@@ -33,6 +33,11 @@ def stand_out(similarity: np.ndarray, typical: np.ndarray | None = None) -> np.n
     return similarity - np.median(similarity if typical is None else typical)
 
 
+def closest(ids: np.ndarray, value: np.ndarray, count: int = 6) -> list[int]:
+    """Offered, clearly labelled, when nothing is a good match."""
+    return [int(ids[i]) for i in np.argsort(-value)[:count]]
+
+
 def pick(ids: np.ndarray, value: np.ndarray, scale: Scale, limit: int) -> list[Hit]:
     if not len(ids):
         return []

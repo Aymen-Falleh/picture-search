@@ -49,16 +49,20 @@ class SearchService:
         vectors = self.library.vectors()
         text = " ".join(text.split())
         hits: list[rank.Hit] = []
+        closest: list[int] = []
         if len(vectors.ids) and (text or example is not None):
-            hits = self._rank(vectors, text, example, exclude, limit)
+            ids, value, scale = self._values(vectors, text, example, exclude)
+            hits = rank.pick(ids, value, scale, limit)
+            closest = [] if hits else rank.closest(ids, value)
         return {
             "query": text,
             "searched": len(vectors.ids),
             "ms": round((time.perf_counter() - start) * 1000),
             "results": [{"id": h.photo_id, "score": h.score, "strong": h.strong} for h in hits],
+            "closest": closest,
         }
 
-    def _rank(self, vectors, text, example, exclude, limit) -> list[rank.Hit]:
+    def _values(self, vectors, text, example, exclude) -> tuple:
         ids, total, scale = vectors.ids, None, rank.TEXT
         if text:
             total = rank.stand_out(vectors.matrix @ self.models.text(text))
@@ -73,7 +77,7 @@ class SearchService:
         if exclude is not None:
             keep = ids != exclude
             ids, total = ids[keep], total[keep]
-        return rank.pick(ids, total, scale, limit)
+        return ids, total, scale
 
     def similar(self, photo_id: int, limit: int = 24) -> dict | None:
         vectors = self.library.vectors()

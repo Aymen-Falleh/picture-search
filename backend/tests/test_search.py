@@ -61,7 +61,10 @@ def test_words_find_the_right_pictures(client):
 
 
 def test_nothing_is_returned_when_nothing_fits(client):
-    assert ids(client.post("/api/search", json={"text": "violin"})) == []
+    response = client.post("/api/search", json={"text": "violin"})
+    assert ids(response) == []
+    assert len(response.json()["closest"]) == 6
+    assert client.post("/api/search", json={"text": "cat"}).json()["closest"] == []
 
 
 def test_new_and_hidden_pictures_are_noticed(client):

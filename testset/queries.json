@@ -1,15 +1,16 @@
 {
- "about": "Checked by eye. present: every picture that fits the sentence. absent: nothing in the set fits.",
+ "about": "Checked by eye. present: every picture that fits. absent: nothing in the set fits. The later_ lists were written after the thresholds were fixed.",
  "present": {
   "a cat on a sofa": [
-   "d0dc67c947.jpg",
    "0099e9ba97.jpg",
    "204a804928.jpg",
-   "ea2f9f5c96.jpg",
-   "f05c4342b8.jpg",
-   "c9679551fd.jpg",
+   "9ddfb448e7.jpg",
    "bd9d1f2198.jpg",
-   "9ddfb448e7.jpg"
+   "c1eda45171.jpg",
+   "c9679551fd.jpg",
+   "d0dc67c947.jpg",
+   "ea2f9f5c96.jpg",
+   "f05c4342b8.jpg"
   ],
   "a black and white cat": [
    "90f316a78f.jpg",
@@ -25,9 +26,16 @@
    "9ddfb448e7.jpg"
   ],
   "an orange cat": [
+   "0099e9ba97.jpg",
+   "3ae3817738.jpg",
    "3d371e67e2.jpg",
+   "5b01a674de.jpg",
+   "766703a032.jpg",
+   "785c987724.jpg",
+   "8bf4fdb767.jpg",
+   "ac7179c66b.jpg",
    "d0dc67c947.jpg",
-   "0099e9ba97.jpg"
+   "d282820c28.jpg"
   ],
   "dogs playing in the water": [
    "03da17e4fc.jpg"
@@ -41,12 +49,13 @@
    "bd9d1f2198.jpg"
   ],
   "sunset at the beach": [
-   "ed773d410c.jpg",
    "2b72c3ae42.jpg",
+   "2da32a49a7.jpg",
+   "a447cacbb8.jpg",
    "b1930c5eb7.jpg",
    "b5883d4e93.jpg",
-   "f5eb204c6b.jpg",
-   "2da32a49a7.jpg"
+   "ed773d410c.jpg",
+   "f5eb204c6b.jpg"
   ],
   "a lifeguard tower": [
    "4ff92627e0.jpg"
@@ -82,24 +91,31 @@
    "5309423d5f.jpg"
   ],
   "a bar chart": [
-   "dbe9647e7a.jpg",
-   "30ab8304c7.jpg",
-   "d4204b837d.jpg",
-   "51e52dcc50.jpg",
+   "1791ab27dc.jpg",
+   "1a8666e309.jpg",
    "1f5c03c952.jpg",
+   "30ab8304c7.jpg",
+   "3a5a9d2ef0.jpg",
+   "51e52dcc50.jpg",
    "6f866924e6.jpg",
    "788d28f1c0.jpg",
    "8515356ca1.jpg",
-   "1a8666e309.jpg",
-   "1791ab27dc.jpg"
+   "a78487fe39.jpg",
+   "c1ec4d4b2b.jpg",
+   "c618c4f1d6.jpg",
+   "c67b956a93.jpg",
+   "d4204b837d.jpg",
+   "dbe9647e7a.jpg"
   ],
   "a population pyramid": [
-   "51e52dcc50.jpg",
+   "1791ab27dc.jpg",
    "1f5c03c952.jpg",
+   "51e52dcc50.jpg",
    "6f866924e6.jpg",
    "788d28f1c0.jpg",
    "8515356ca1.jpg",
-   "1791ab27dc.jpg"
+   "c618c4f1d6.jpg",
+   "c67b956a93.jpg"
   ],
   "a city skyline at night": [
    "60436f6edd.jpg",
@@ -198,5 +214,74 @@
   "a baby sleeping",
   "a tennis racket",
   "a violin"
+ ],
+ "later_present": {
+  "a black dog": [
+   "64cb6bd9c0.jpg",
+   "c084fbdd9e.jpg",
+   "ce71bc0ce4.jpg"
+  ],
+  "a dog carrying a stick": [
+   "cb7a3d0687.jpg"
+  ],
+  "a fluffy white dog": [
+   "70a2d9ccb6.jpg"
+  ],
+  "a swarm of bees on a bicycle": [
+   "b6fd6bc358.jpg",
+   "d5250b7862.jpg",
+   "1db2d4846c.jpg",
+   "41f7a6c03e.jpg",
+   "17e47ba1ed.jpg"
+  ],
+  "a bicycle in front of graffiti": [
+   "5bc04b7c44.jpg"
+  ],
+  "an acoustic guitar": [
+   "e201a047fc.jpg",
+   "84c7f4e701.jpg",
+   "0cfe43f9f7.jpg",
+   "e377e4ed9c.jpg",
+   "70b625b320.jpg",
+   "696f6a96e5.jpg",
+   "1c909b941c.jpg",
+   "e72eb1124a.jpg",
+   "8846f3159a.jpg"
+  ],
+  "a couple with a guitar and a vinyl record": [
+   "e72eb1124a.jpg"
+  ],
+  "a cat next to a big flower pot": [
+   "785c987724.jpg"
+  ],
+  "a cat hiding in the leaves": [
+   "3ae3817738.jpg"
+  ],
+  "a toy car": [
+   "fd4634dfb8.jpg"
+  ],
+  "a diagram of a bicycle chain": [
+   "cf3a023498.jpg"
+  ],
+  "a bowl of soup": [
+   "4b14dac2f1.jpg"
+  ],
+  "red laser beams": [
+   "d610915547.jpg"
+  ]
+ },
+ "later_absent": [
+  "a piano",
+  "a toothbrush",
+  "a tiger",
+  "a hospital bed",
+  "an airport runway",
+  "a squirrel",
+  "a plate of spaghetti",
+  "a washing machine",
+  "a cactus",
+  "a golf course",
+  "a hamburger",
+  "a snake"
  ]
 }

@@ -49,7 +49,8 @@ def pick(
     best = float(value.max())
     if best < scale.floor and not (small_library and len(ids) < SMALL_LIBRARY):
         return []
-    best = max(best, 1e-6)
+    if best <= 0:  # a picture alone cannot stand out: show it without calling it a match
+        return [Hit(int(i), 1.0, False) for i in ids[:limit]]
     order = np.argsort(-value)[:limit]
     share = value[order] / best
     return [

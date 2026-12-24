@@ -11,10 +11,11 @@ from eval.run_search import score
 
 def main() -> None:
     use_test_library()
-    from app.db import connect
+    from app.db import connect, init_db
     from app.search import words
     from app.search.service import SearchService
 
+    init_db()
     queries = json.loads((ROOT / "testset" / "queries.json").read_text())
     with connect() as db:
         path = {r["id"]: r["path"] for r in db.execute("SELECT id, path FROM photos")}

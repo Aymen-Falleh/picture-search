@@ -2,7 +2,7 @@ import { LazyMotion } from "motion/react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { api, thumb, type Found, type Mode } from "./lib/api";
 import { useLibrary, useStatus } from "./lib/data";
-import { closePhoto, go, href, openPhoto, useRoute, type Route } from "./lib/route";
+import { closePhoto, go, href, openPhoto, useRoute } from "./lib/route";
 import { useSpace } from "./lib/view";
 import { Library, stageLabel } from "./library/Library";
 import { People } from "./people/People";
@@ -20,6 +20,8 @@ const JOIN: Record<Mode, [string, string]> = {
 const Stage = lazy(() => import("./space/Stage"));
 const loadDrag = () => import("./ui/drag").then((d) => d.default);
 const NOBODY: number[] = [];
+// Pictures dropped in to search with. The history refers to them by number.
+const examples = new Map<number, { file: File; preview: string }>();
 const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
 const ENDING: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
 const inQuotes = (text: string) => (/["“”]/.test(text) ? text : `“${text}”`);
@@ -32,7 +34,6 @@ export function App() {
   // While pictures come in, look again every ten of them rather than for each one.
   const refresh = `${status?.state}-${status?.stage}-${Math.floor((status?.done ?? 0) / 10)}`;
   const { photos, subjects, reloadSubjects, error: libraryError } = useLibrary(refresh);
-  const [example, setExample] = useState<{ file: File; preview: string } | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; again: boolean } | null>(null);
@@ -43,6 +44,7 @@ export function App() {
   const [dragging, setDragging] = useState(false);
 
   const { q, who, mode, like, view } = route;
+  const example = route.example === null ? null : (examples.get(route.example) ?? null);
   const whoKey = who?.join(",");
   useEffect(() => {
     const stop = new AbortController();
@@ -64,6 +66,9 @@ export function App() {
       .then((result) => {
         setFound(result);
         setBusy(false);
+        // Names typed next to chosen ones join them, so they too can be switched off.
+        if (who?.length && result.subjects && result.subjects.length > who.length)
+          go({ q: result.query, who: result.subjects }, { keep: true, replace: true });
         window.scrollTo({ top: 0 });
       })
       .catch((e: Error) => {
@@ -76,25 +81,20 @@ export function App() {
     // `whoKey` stands for `who`, whose identity changes with every address change.
   }, [q, whoKey, mode, like, example, again]);
 
-  useEffect(() => () => void (example && URL.revokeObjectURL(example.preview)), [example]);
-
   function useExample(file: File) {
     if (!file.type.startsWith("image/") && !/\.hei[cf]$/i.test(file.name)) {
       setError({ text: "That file is not a picture. Choose a photo or an image file.", again: false });
       return;
     }
-    setExample({ file, preview: URL.createObjectURL(file) });
-    go({});
+    const id = Date.now(); // also different from those of earlier visits
+    examples.set(id, { file, preview: URL.createObjectURL(file) });
+    go({ example: id });
   }
 
   // Names the app read in the sentence are shown as switched-on gels, so they can be corrected.
   const lit = who ?? found?.subjects ?? NOBODY;
   const usedMode = who ? mode : (found?.mode ?? mode);
   const rest = who || !found?.subjects?.length ? q : found.query;
-  const ask = (change: Partial<Route>) => {
-    setExample(null);
-    go(change);
-  };
 
   const order = useMemo(
     () =>
@@ -117,7 +117,8 @@ export function App() {
 
   const working = status?.state === "running";
   const flat = !deep || (found !== null && gridFor === found);
-  const stage = view === "pictures" && !flat && Boolean(photos?.length);
+  // The space needs some pictures it can arrange; until then the grid shows them all.
+  const stage = view === "pictures" && !flat && Boolean(photos?.length) && (!status || status.ready >= Math.min(25, status.photos));
   const lights = useMemo(
     () => (aimed ?? lit).flatMap((id) => subjects.find((s) => s.id === id) ?? []),
     [aimed, lit, subjects],
@@ -160,7 +161,6 @@ export function App() {
             key={id}
             to={href({ view: id })}
             aria-current={view === id ? "page" : undefined}
-            onClick={() => setExample(null)}
             className="border-b-2 border-transparent py-3 whitespace-nowrap font-semibold text-dim hover:text-tungsten aria-[current]:border-tungsten aria-[current]:text-tungsten"
           >
             {label}
@@ -175,7 +175,7 @@ export function App() {
             </span>
           ) : null}
         </p>
-        {view === "pictures" && able && (
+        {view === "pictures" && able && Boolean(photos?.length) && (
           <button
             type="button"
             className="link min-h-11 whitespace-nowrap max-sm:ml-auto"
@@ -189,35 +189,12 @@ export function App() {
         )}
       </nav>
 
+      <main className={view === "pictures" && !stage ? "pb-72 short:pb-8" : ""}>
       {view === "people" && <People subjects={subjects} refresh={refresh} onChanged={reloadSubjects} />}
       {view === "library" && <Library status={status} />}
       {view === "pictures" && (
         <>
-          {stage && (
-            <Suspense fallback={null}>
-              <Stage
-                photos={photos!}
-                found={found}
-                people={lights}
-                still={reduced}
-                onOpen={openPhoto}
-                onFail={giveUp}
-              />
-            </Suspense>
-          )}
-          <main className={stage ? "" : "pb-72"}>
-            <Pictures
-              photos={photos}
-              status={status}
-              found={found}
-              asked={asked}
-              error={photos ? "" : libraryError}
-              stage={stage}
-              onGrid={() => setGridFor(found)}
-              onRetry={() => window.location.reload()}
-              onOpen={openPhoto}
-            />
-          </main>
+          {/* First in reading order: ask, then look. On screen it stays at the bottom. */}
           {photos !== null && photos.length > 0 && (
             <SearchDock
               text={rest}
@@ -238,17 +215,47 @@ export function App() {
               }
               onAsk={(text) => {
                 setAgain((n) => n + 1);
-                if (example) go({ q: text });
-                else ask({ q: text, who: lit.length && text === rest ? lit : null, mode: usedMode });
+                if (example) go({ q: text, example: route.example });
+                else if (lit.length) go({ q: text, who: lit, mode: usedMode }); // what is lit stays lit
+                else go({ q: text, who: text === rest ? who : null });
               }}
-              onWho={(next, text) => ask({ q: text, who: next, mode: usedMode })}
-              onMode={(next) => ask({ q: rest, who: lit, mode: next })}
+              onWho={(next, text) => {
+                // Switching off a name the app read by mistake gives its word back: "a red rose".
+                const misread = !next.length && who === null && text === rest;
+                go({ q: misread ? q : text, who: next, mode: next.length ? usedMode : "together" });
+              }}
+              onMode={(next) => go({ q: rest, who: lit, mode: next })}
               onExample={useExample}
-              onClear={() => ask({})}
+              onClear={() => go({})}
             />
           )}
+          {stage && (
+            <Suspense fallback={null}>
+              <Stage
+                photos={photos!}
+                version={`${Math.ceil((status?.ready ?? 0) / 25)}-${Math.ceil(photos!.length / 25)}-${status?.state === "running"}`}
+                found={found}
+                people={lights}
+                still={reduced}
+                onOpen={openPhoto}
+                onFail={giveUp}
+              />
+            </Suspense>
+          )}
+            <Pictures
+              photos={photos}
+              status={status}
+              found={found}
+              asked={asked}
+              error={photos ? "" : libraryError}
+              stage={stage}
+              onGrid={() => setGridFor(found)}
+              onRetry={() => window.location.reload()}
+              onOpen={openPhoto}
+            />
         </>
       )}
+      </main>
 
       {route.photo !== null && (
         <PhotoView
@@ -261,7 +268,7 @@ export function App() {
           next={at >= 0 && at < order.length - 1 ? order[at + 1] : null}
           onMove={openPhoto}
           onClose={closePhoto}
-          onSimilar={() => ask({ like: route.photo })}
+          onSimilar={() => go({ like: route.photo })}
           onChanged={reloadSubjects}
         />
       )}

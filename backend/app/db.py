@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS sightings (  -- one face or one animal in one picture
     vector BLOB NOT NULL,
     subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
     confirmed INTEGER NOT NULL DEFAULT 0, -- 1: said by the user, 0: worked out by the app
-    similarity REAL
+    similarity REAL,
+    dismissed INTEGER NOT NULL DEFAULT 0 -- 1: the user says there is nobody here
 );
 CREATE INDEX IF NOT EXISTS sightings_photo ON sightings(photo_id);
 CREATE INDEX IF NOT EXISTS sightings_subject ON sightings(subject_id);
@@ -75,6 +76,8 @@ def init_db() -> None:
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
+        if "dismissed" not in {r["name"] for r in db.execute("PRAGMA table_info(sightings)")}:
+            db.execute("ALTER TABLE sightings ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0")
         # Libraries made before names had a stored color
         if "color" not in {r["name"] for r in db.execute("PRAGMA table_info(subjects)")}:
             db.execute("ALTER TABLE subjects ADD COLUMN color INTEGER")
@@ -90,6 +93,7 @@ def connect() -> Iterator[sqlite3.Connection]:
     db = sqlite3.connect(get_settings().data_dir / "app.db", timeout=30)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
+    db.execute("PRAGMA secure_delete=ON")  # deleted faces and words are overwritten
     try:
         with db:
             yield db

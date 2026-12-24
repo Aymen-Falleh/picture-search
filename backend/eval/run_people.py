@@ -16,7 +16,7 @@ use_test_library()
 import itertools
 import os
 
-from app.db import connect
+from app.db import connect, init_db
 
 
 def main() -> None:
@@ -30,6 +30,7 @@ def main() -> None:
         from app.config import get_settings
 
         get_settings.cache_clear()
+        init_db()  # brings an older copy up to date
         score(truth, manifest)
 
 

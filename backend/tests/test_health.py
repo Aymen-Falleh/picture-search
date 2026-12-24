@@ -9,7 +9,7 @@ def test_health_and_static_page(tmp_path, monkeypatch):
     monkeypatch.setenv("STATIC_DIR", str(tmp_path))
     get_settings.cache_clear()
     try:
-        client = TestClient(create_app())
+        client = TestClient(create_app(), base_url="http://localhost")
         assert client.get("/api/health").json() == {"status": "ok"}
         assert "root" in client.get("/").text
     finally:

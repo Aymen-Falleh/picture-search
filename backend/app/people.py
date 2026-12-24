@@ -26,6 +26,29 @@ def matrix(rows: list[sqlite3.Row]) -> np.ndarray:
     return np.stack([np.frombuffer(r["vector"], np.float32) for r in rows])
 
 
+def _overlap(a: tuple, b: tuple) -> float:
+    """Shared area of two boxes (x, y, width, height), from 0 to 1."""
+    across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    down = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    if across <= 0 or down <= 0:
+        return 0.0
+    shared = across * down
+    return shared / (a[2] * a[3] + b[2] * b[3] - shared)
+
+
+def same_sighting(old: list[sqlite3.Row], kind: str, box: tuple, vector: np.ndarray):
+    """The earlier row for this face or animal: the same place and alike, or surely the same."""
+    alike, sure = (0.3 if kind == "person" else 0.7), LIMITS[kind].sure
+    best, most = None, 0.0
+    for row in old:
+        likeness = float(np.frombuffer(row["vector"], np.float32) @ vector)
+        place = _overlap(box, (row["x"], row["y"], row["w"], row["h"]))
+        same = (place >= 0.5 and likeness >= alike) or likeness >= sure
+        if same and place + likeness > most:
+            best, most = row, place + likeness
+    return best
+
+
 def assign() -> None:
     """Recomputes every automatic name. Confirmed and rejected ones always win."""
     with connect() as db:
@@ -38,7 +61,9 @@ def _assign_kind(db: sqlite3.Connection, kind: str) -> None:
         "UPDATE sightings SET subject_id=NULL, similarity=NULL WHERE kind=? AND confirmed=0",
         (kind,),
     )
-    rows = db.execute("SELECT * FROM sightings WHERE kind=? ORDER BY id", (kind,)).fetchall()
+    rows = db.execute(
+        "SELECT * FROM sightings WHERE kind=? AND dismissed=0 ORDER BY id", (kind,)
+    ).fetchall()
     subjects = [r["id"] for r in db.execute("SELECT id FROM subjects WHERE kind=?", (kind,))]
     if not rows or not subjects:
         return
@@ -97,7 +122,7 @@ def groups(smallest: int = 2) -> list[dict]:
         for kind, limits in LIMITS.items():
             rows = db.execute(
                 "SELECT s.* FROM sightings s JOIN photos p ON p.id = s.photo_id "
-                "WHERE s.kind=? AND s.subject_id IS NULL AND s.confirmed=0 AND p.missing=0 "
+                "WHERE s.kind=? AND s.subject_id IS NULL AND s.confirmed=0 AND s.dismissed=0 AND p.missing=0 "
                 "ORDER BY s.w * s.h * s.score DESC",
                 (kind,),
             ).fetchall()

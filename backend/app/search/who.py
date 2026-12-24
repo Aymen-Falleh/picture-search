@@ -33,7 +33,7 @@ def photos_with(subjects: list[int], mode: str) -> list[int]:
             r["id"]
             for r in db.execute(
                 "SELECT p.id FROM photos p JOIN sightings s ON s.photo_id=p.id "
-                f"WHERE p.missing=0 GROUP BY p.id HAVING {having} "
+                f"WHERE p.missing=0 AND s.dismissed=0 GROUP BY p.id HAVING {having} "
                 "ORDER BY p.taken_at DESC NULLS LAST, p.id DESC",
                 subjects,
             )

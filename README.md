@@ -14,7 +14,7 @@ You need Docker and about 2 GB of free memory.
 
 ```bash
 cp .env.example .env      # set PHOTOS_DIR to your pictures folder
-mkdir -p data
+mkdir -p -m 700 data
 docker compose up -d --build
 ```
 
@@ -25,6 +25,8 @@ Then open **People & pets**, name the groups you recognize, and add "me" as anot
 ## Good to know
 - Your pictures folder is read-only for the app. Everything it creates is in `data/`; delete that folder to start over.
 - `data/` holds small copies of your pictures and descriptions of faces. Treat it as privately as the pictures.
+- A picture you delete from the folder disappears from the app. Its small copies, faces and words are kept until you choose **Forget them** in the Library, in case the drive was only unplugged.
+- Broken, unreadable or extremely large pictures are listed in the Library and never stop the others.
 - Searches are in English.
 - Two very similar pets can be confused. Open the picture and choose "Not …" to correct it.
 - It finds what can be seen, not what you remember about the moment ("the third time we ate pizza").
@@ -42,8 +44,9 @@ cd frontend && npm ci && npm run dev
 |---|---|
 | Backend tests | `cd backend && uv run pytest` |
 | Test pictures | `python testset/collect.py fetch` |
-| Search quality | `cd backend && uv run python -m eval.run_search` |
+| Search quality | `cd backend && uv run python -m eval.run_text` |
 | Stop and resume, offline | `backend/eval/docker_check.sh` |
 | Whole journey in Chrome | `cd frontend && node e2e/journey.mjs` |
+| Accessibility scan | `cd frontend && node e2e/access.mjs` |
 
 [How it works](docs/architecture.md)

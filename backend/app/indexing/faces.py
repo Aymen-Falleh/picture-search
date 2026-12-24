@@ -19,7 +19,7 @@ class Face:
 
 
 class FaceReader:
-    def __init__(self, min_score: float = 0.8, min_pixels: int = 28):
+    def __init__(self, min_score: float = 0.6, min_pixels: int = 20):
         self.detector = cv2.FaceDetectorYN.create(
             str(ensure("yunet.onnx")), "", (320, 320), min_score, 0.3, 200
         )

@@ -5,7 +5,13 @@ description = "Local picture search by description, people, pets and text"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "fastapi>=0.168.4",
+    "numpy",
+    "onnxruntime",
+    "opencv-python-headless",
+    "pillow",
+    "pillow-heif",
     "pydantic-settings>=2.16.4",
+    "tokenizers>=0.23.3,<1",
     "uvicorn>=0.58.0",
 ]
 

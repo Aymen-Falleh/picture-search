@@ -1,0 +1,202 @@
+{
+ "about": "Checked by eye. present: every picture that fits the sentence. absent: nothing in the set fits.",
+ "present": {
+  "a cat on a sofa": [
+   "d0dc67c947.jpg",
+   "0099e9ba97.jpg",
+   "204a804928.jpg",
+   "ea2f9f5c96.jpg",
+   "f05c4342b8.jpg",
+   "c9679551fd.jpg",
+   "bd9d1f2198.jpg",
+   "9ddfb448e7.jpg"
+  ],
+  "a black and white cat": [
+   "90f316a78f.jpg",
+   "a68007d31b.jpg",
+   "1f71636dc4.jpg",
+   "fc1c46665f.jpg",
+   "c0250d1316.jpg",
+   "b39e1cbb54.jpg",
+   "455f509ac2.jpg",
+   "09592ffac5.jpg",
+   "1977b44534.jpg",
+   "662486ef88.jpg",
+   "9ddfb448e7.jpg"
+  ],
+  "an orange cat": [
+   "3d371e67e2.jpg",
+   "d0dc67c947.jpg",
+   "0099e9ba97.jpg"
+  ],
+  "dogs playing in the water": [
+   "03da17e4fc.jpg"
+  ],
+  "a sign about a dog beach": [
+   "c427b1d3fa.jpg"
+  ],
+  "a painting of a woman on a green sofa": [
+   "204a804928.jpg",
+   "c9679551fd.jpg",
+   "bd9d1f2198.jpg"
+  ],
+  "sunset at the beach": [
+   "ed773d410c.jpg",
+   "2b72c3ae42.jpg",
+   "b1930c5eb7.jpg",
+   "b5883d4e93.jpg",
+   "f5eb204c6b.jpg",
+   "2da32a49a7.jpg"
+  ],
+  "a lifeguard tower": [
+   "4ff92627e0.jpg"
+  ],
+  "a seagull flying over the sea": [
+   "81faa1ffb0.jpg"
+  ],
+  "a birthday cake with candles": [
+   "fd9234250e.jpg",
+   "f1b60c2647.jpg",
+   "364eb0f293.jpg",
+   "2ee4b5815e.jpg",
+   "6474147b41.jpg",
+   "3cf8f4389c.jpg",
+   "5103e05731.jpg",
+   "6d81cdb4c4.jpg"
+  ],
+  "a chocolate cake": [
+   "3cf8f4389c.jpg",
+   "5103e05731.jpg",
+   "6d81cdb4c4.jpg"
+  ],
+  "shelves full of books": [
+   "311ce465c0.jpg",
+   "8d2d6d7857.jpg",
+   "39116b205e.jpg",
+   "683ba66a39.jpg",
+   "5d855e9580.jpg",
+   "be6be707dd.jpg",
+   "f42f1f4da2.jpg"
+  ],
+  "a library reading room with lamps": [
+   "5309423d5f.jpg"
+  ],
+  "a bar chart": [
+   "dbe9647e7a.jpg",
+   "30ab8304c7.jpg",
+   "d4204b837d.jpg",
+   "51e52dcc50.jpg",
+   "1f5c03c952.jpg",
+   "6f866924e6.jpg",
+   "788d28f1c0.jpg",
+   "8515356ca1.jpg",
+   "1a8666e309.jpg",
+   "1791ab27dc.jpg"
+  ],
+  "a population pyramid": [
+   "51e52dcc50.jpg",
+   "1f5c03c952.jpg",
+   "6f866924e6.jpg",
+   "788d28f1c0.jpg",
+   "8515356ca1.jpg",
+   "1791ab27dc.jpg"
+  ],
+  "a city skyline at night": [
+   "60436f6edd.jpg",
+   "70e6819ddf.jpg",
+   "dd0c8e399c.jpg",
+   "d04988b449.jpg",
+   "e0bacfa540.jpg",
+   "e2617e3df0.jpg",
+   "c11c2a21d1.jpg",
+   "85554322b1.jpg",
+   "e0db33c2ee.jpg"
+  ],
+  "the parts of a guitar": [
+   "8846f3159a.jpg"
+  ],
+  "a handwritten sketch on paper": [
+   "0d93e33260.jpg"
+  ],
+  "a small helicopter with a solar panel": [
+   "2bddfdc8ee.jpg"
+  ],
+  "a path through an autumn forest": [
+   "be27821fcb.jpg",
+   "6a65bfe0d9.jpg",
+   "d68e60ab88.jpg",
+   "01fe7de7ac.jpg",
+   "55fc64bd58.jpg",
+   "48b8955a2c.jpg",
+   "4dc6cdb9a7.jpg"
+  ],
+  "pepperoni pizza": [
+   "6598ca32d3.jpg",
+   "70e4646ffb.jpg",
+   "f207f73c61.jpg"
+  ],
+  "a slice of pizza with basil": [
+   "e8b9d5af5b.jpg",
+   "bebb7f4e32.jpg"
+  ],
+  "a vintage red car": [
+   "ca7911f2e4.jpg"
+  ],
+  "a red tram": [
+   "afebf2a781.jpg",
+   "a9053af1b3.jpg"
+  ],
+  "a racing car on a track": [
+   "9e491b23cf.jpg"
+  ],
+  "a street name sign": [
+   "80a004d0cf.jpg",
+   "d9538cca17.jpg",
+   "d7e2bfcbdc.jpg",
+   "ffc9f4c13a.jpg",
+   "cb6ffb37f6.jpg",
+   "b18d08c3d8.jpg"
+  ],
+  "a red neon sign": [
+   "bb860689f1.jpg"
+  ],
+  "a soldier next to a destroyed tank": [
+   "81743661f4.jpg"
+  ],
+  "snowy mountains": [
+   "6f79074fce.jpg",
+   "58c9837085.jpg",
+   "7d7e17f5a0.jpg",
+   "89768a40c0.jpg",
+   "8a88427749.jpg",
+   "34778c2b96.jpg",
+   "b8f1c23883.jpg",
+   "7fb885996a.jpg",
+   "19588224b0.jpg"
+  ],
+  "a lake in green mountains": [
+   "6f67c10a49.jpg"
+  ],
+  "railway tracks with mountains behind": [
+   "b8f1c23883.jpg"
+  ]
+ },
+ "absent": [
+  "an elephant",
+  "a football match",
+  "a swimming pool",
+  "a wedding dance",
+  "a plate of sushi",
+  "a hot air balloon",
+  "a zebra",
+  "a person riding a horse",
+  "a microscope",
+  "a christmas tree",
+  "a computer keyboard",
+  "a bowl of strawberries",
+  "a camel in the desert",
+  "a baby sleeping",
+  "a tennis racket",
+  "a violin"
+ ]
+}

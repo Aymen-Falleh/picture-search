@@ -20,6 +20,9 @@ const JOIN: Record<Mode, [string, string]> = {
 const Stage = lazy(() => import("./space/Stage"));
 const loadDrag = () => import("./ui/drag").then((d) => d.default);
 const NOBODY: number[] = [];
+const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
+const ENDING: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+const ordinal = (n: number) => `${n}${ENDING[ORDINAL.select(n)]}`;
 
 export function App() {
   const { deep, able, reduced, choose, giveUp } = useSpace();
@@ -31,7 +34,10 @@ export function App() {
   const [example, setExample] = useState<{ file: File; preview: string } | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ text: string; again: boolean } | null>(null);
+  const [aimed, setAimed] = useState<number[] | null>(null);
+  // "See all in the grid" applies to that one search and is not remembered.
+  const [gridFor, setGridFor] = useState<object | null>(null);
   const [again, setAgain] = useState(0);
   const [dragging, setDragging] = useState(false);
 
@@ -46,7 +52,7 @@ export function App() {
         : q || who?.length
           ? api.search(q, who, mode, stop.signal)
           : null;
-    setError("");
+    setError(null);
     if (!search) {
       setFound(null);
       setBusy(false);
@@ -61,7 +67,8 @@ export function App() {
       })
       .catch((e: Error) => {
         if (e.name === "AbortError") return;
-        setError(e.message);
+        setFound(null);
+        setError({ text: e.message, again: true });
         setBusy(false);
       });
     return () => stop.abort();
@@ -72,7 +79,7 @@ export function App() {
 
   function useExample(file: File) {
     if (!file.type.startsWith("image/") && !/\.hei[cf]$/i.test(file.name)) {
-      setError("That file is not a picture.");
+      setError({ text: "That file is not a picture. Choose a photo or an image file.", again: false });
       return;
     }
     setExample({ file, preview: URL.createObjectURL(file) });
@@ -108,8 +115,18 @@ export function App() {
     .join(", ");
 
   const working = status?.state === "running";
-  const problem = error || libraryError;
-  const stage = deep && Boolean(photos?.length) && !problem;
+  const flat = !deep || (found !== null && gridFor === found);
+  const stage = view === "pictures" && !flat && Boolean(photos?.length);
+  const lights = useMemo(
+    () => (aimed ?? lit).flatMap((id) => subjects.find((s) => s.id === id) ?? []),
+    [aimed, lit, subjects],
+  );
+  const rank = found?.results.findIndex((r) => r.id === route.photo) ?? -1;
+  const goal = rest ? `“${rest}”` : example ? "your example picture" : like !== null ? "the picture you started from" : "";
+  const reason =
+    rank < 0 || !goal
+      ? ""
+      : `${rank ? `The ${ordinal(rank + 1)} closest` : "The closest"} to ${goal}${lit.length ? "" : `, of ${found!.searched.toLocaleString("en")} pictures`}`;
   return (
     <LazyMotion features={loadDrag} strict>
     <div
@@ -129,7 +146,7 @@ export function App() {
         useExample(file);
       }}
     >
-      <nav aria-label="Main" className="sticky top-0 z-10 flex items-center gap-x-6 bg-house px-4 sm:px-8">
+      <nav aria-label="Main" className={`sticky top-0 z-10 flex flex-wrap items-center gap-x-6 px-4 max-sm:gap-x-4 sm:px-8 ${stage ? "shade-down" : "bg-house"}`}>
         {(
           [
             ["pictures", "Pictures"],
@@ -142,12 +159,12 @@ export function App() {
             to={href({ view: id })}
             aria-current={view === id ? "page" : undefined}
             onClick={() => setExample(null)}
-            className="border-b-2 border-transparent py-3 font-semibold text-dim hover:text-tungsten aria-[current]:border-tungsten aria-[current]:text-tungsten"
+            className="border-b-2 border-transparent py-3 whitespace-nowrap font-semibold text-dim hover:text-tungsten aria-[current]:border-tungsten aria-[current]:text-tungsten"
           >
             {label}
           </Link>
         ))}
-        <p role="status" className="ml-auto truncate text-dim max-sm:hidden">
+        <p role="status" className={`ml-auto truncate text-dim ${lost ? "max-sm:order-last max-sm:basis-full max-sm:pb-2" : "max-sm:hidden"}`}>
           {lost ? (
             <span className="text-alarm">The app stopped answering. Trying again…</span>
           ) : working ? (
@@ -160,9 +177,12 @@ export function App() {
           <button
             type="button"
             className="link min-h-11 whitespace-nowrap max-sm:ml-auto"
-            onClick={() => choose(deep ? "grid" : "space")}
+            onClick={() => {
+              setGridFor(null);
+              choose(flat ? "space" : "grid");
+            }}
           >
-            {deep ? "Show grid" : "Show space"}
+            {flat ? "Show space" : "Show grid"}
           </button>
         )}
       </nav>
@@ -176,7 +196,7 @@ export function App() {
               <Stage
                 photos={photos!}
                 found={found}
-                people={lit}
+                people={lights}
                 still={reduced}
                 onOpen={openPhoto}
                 onFail={giveUp}
@@ -189,9 +209,10 @@ export function App() {
               status={status}
               found={found}
               asked={asked}
-              error={problem}
+              error={photos ? "" : libraryError}
               stage={stage}
-              onGrid={() => choose("grid")}
+              onGrid={() => setGridFor(found)}
+              onRetry={() => window.location.reload()}
               onOpen={openPhoto}
             />
           </main>
@@ -203,6 +224,16 @@ export function App() {
               subjects={subjects}
               example={example?.preview ?? (like !== null ? thumb(like) : null)}
               busy={busy}
+              stage={stage}
+              aimed={aimed}
+              onAim={setAimed}
+              problem={
+                error
+                  ? { text: error.text, retry: error.again ? () => setAgain((n) => n + 1) : null }
+                  : libraryError
+                    ? { text: libraryError, retry: () => window.location.reload() }
+                    : null
+              }
               onAsk={(text) => {
                 setAgain((n) => n + 1);
                 if (example) go({ q: text });
@@ -222,6 +253,7 @@ export function App() {
           id={route.photo}
           hit={found?.results.find((r) => r.id === route.photo)}
           asked={lit}
+          reason={reason}
           subjects={subjects}
           previous={at > 0 ? order[at - 1] : null}
           next={at >= 0 && at < order.length - 1 ? order[at + 1] : null}

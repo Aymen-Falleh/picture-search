@@ -55,7 +55,7 @@ try {
   await page.waitForTimeout(400);
   check("arrow key opens the next picture", page.url() !== first, page.url());
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(450);
   check("Escape closes the picture", (await page.locator("dialog[open]").count()) === 0);
   check("focus returns to the pictures", await page.evaluate(() => Boolean(document.activeElement?.closest(".rows"))), await focus());
   await page.goBack();
@@ -116,6 +116,21 @@ try {
   await page.locator("canvas").waitFor();
   await page.waitForTimeout(2500);
   check("a picture on stage can be clicked", await clickPicture());
+  await page.waitForTimeout(400);
+  const walker = page.getByRole("button", { name: /arrow keys/ });
+  await walker.focus();
+  const visited = new Set();
+  for (const key of ["ArrowRight", "ArrowRight", "ArrowDown", "ArrowLeft"]) {
+    visited.add(await page.evaluate(() => document.activeElement.getAttribute("aria-label")));
+    await page.keyboard.press(key);
+  }
+  check("arrow keys walk the stage", visited.size === 4, [...visited].join());
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  check("Enter opens the picture on stage", (await page.locator("dialog[open]").count()) === 1);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(450);
   await page.getByRole("textbox").fill("a cat on a sofa");
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: /match/ }).waitFor();
@@ -136,8 +151,10 @@ try {
   await page.waitForTimeout(700);
   check("a match on stage opens by keyboard", (await page.locator("dialog[open]").count()) === 1);
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(450);
   await page.getByRole("button", { name: "Clear the search" }).click();
-  await page.waitForTimeout(500);
+  await page.locator("canvas").waitFor();
+  await page.waitForTimeout(1500);
   const from = await page.locator("[data-gel]").nth(0).boundingBox();
   const onto = await page.locator("[data-gel]").nth(2).boundingBox();
   await page.mouse.move(from.x + 60, from.y + 20);
@@ -147,6 +164,11 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(900);
   check("dragging one gel onto another asks for both", (await pressed.count()) === 2, page.url());
+  await page.getByRole("button", { name: /^See all/ }).click();
+  check("one search can be seen in the grid", (await page.locator("canvas").count()) === 0);
+  await page.getByRole("button", { name: "Clear the search" }).click();
+  await page.waitForTimeout(500);
+  check("and the stage comes back afterwards", (await page.locator("canvas").count()) === 1);
 
   // reduced motion and phones start with the grid
   for (const [name, options] of [

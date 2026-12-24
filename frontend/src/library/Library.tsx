@@ -80,7 +80,10 @@ export function Library({ status }: { status: Status | null }) {
             const now = running && i === at;
             const count = status.finished[s.id] ?? 0;
             return (
-              <li key={s.id} className="border-t border-rail py-3">
+              <li
+                key={s.id}
+                className={`border-t border-rail py-3 ${now || count >= status.photos ? "" : "text-dim"}`}
+              >
                 <div className="flex flex-wrap justify-between gap-x-6">
                   <span className={now ? "font-semibold" : ""}>{s.label}</span>
                   <span className="tabular-nums">

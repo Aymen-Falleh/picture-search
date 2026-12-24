@@ -16,9 +16,13 @@ type Props = {
   subjects: Subject[];
   example: string | null; // address of the example picture's preview
   busy: boolean;
+  stage: boolean; // pictures continue behind it
+  problem: { text: string; retry: (() => void) | null } | null;
+  aimed: number[] | null; // two names being brought together
   onAsk: (text: string) => void;
   onWho: (who: number[], text: string) => void;
   onMode: (mode: Mode) => void;
+  onAim: (pair: number[] | null) => void;
   onExample: (file: File) => void;
   onClear: () => void;
 };
@@ -52,16 +56,34 @@ export function SearchDock(props: Props) {
     <section
       id="dock"
       aria-label="Search"
-      className="fixed inset-x-0 bottom-0 z-10 bg-house px-4 pt-4 pb-5 sm:px-8 sm:pb-7"
+      className={`fixed! inset-x-0 bottom-0 z-10 px-4 pt-4 pb-5 sm:px-8 sm:pb-7 ${
+        props.stage ? "shade-up pointer-events-none *:pointer-events-auto" : "bg-house"
+      }`}
     >
+      {props.problem && (
+        <p role="alert" className="mb-3 flex w-fit flex-wrap items-center gap-x-4 bg-house text-lg text-alarm">
+          {props.problem.text}
+          {props.problem.retry && (
+            <button type="button" className="link text-tungsten" onClick={props.problem.retry}>
+              Try again
+            </button>
+          )}
+        </p>
+      )}
+      {props.aimed && (
+        <p className="absolute bottom-full font-bill text-4xl font-bold">
+          {props.aimed.map((id) => subjects.find((s) => s.id === id)?.name).join(" and ")}
+        </p>
+      )}
       {subjects.length > 0 && (
-        <div className="mb-3 flex items-center gap-2 pb-1 max-sm:overflow-x-auto sm:flex-wrap">
+        <div className="mb-3 flex w-fit max-w-full items-center gap-2 pb-1 max-sm:overflow-x-auto sm:flex-wrap">
           <div role="group" aria-label="People and pets" className="flex gap-2 max-sm:shrink-0 sm:flex-wrap">
             {subjects.map((s) => (
               <Gel
                 key={s.id}
                 subject={s}
                 lit={who.includes(s.id)}
+                onAim={(other) => props.onAim(other === null ? null : [s.id, other])}
                 onPair={(other) => props.onWho([...new Set([...who, s.id, other])], draft.trim())}
                 onToggle={() =>
                   props.onWho(
@@ -104,7 +126,7 @@ export function SearchDock(props: Props) {
           placeholder={example ? "Add words, or leave empty" : "Describe it, or name someone"}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="min-w-0 basis-full border-b-2 border-tungsten bg-transparent pb-1 font-bill text-[2.1rem] leading-tight font-bold outline-none focus:border-(--gel-0) focus:shadow-[0_2px_0_var(--gel-0)] sm:flex-1 sm:basis-0 sm:text-[3.4rem]"
+          className="min-w-0 basis-full border-b-2 border-tungsten bg-transparent pb-1 font-bill text-[2.1rem] leading-tight font-bold outline-none focus:shadow-[0_3px_0_var(--color-tungsten)] sm:flex-1 sm:basis-0 sm:text-[3.4rem]"
         />
         <button type="submit" className="btn btn-lit sm:min-h-14 sm:px-6" disabled={busy}>
           {busy ? "Looking" : "Find"} <Search />

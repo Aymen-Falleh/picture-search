@@ -30,6 +30,7 @@ export type Subject = {
   aliases: string[];
   photos: number;
   cover: number | null;
+  color: number | null;
 };
 export type Group = { kind: Kind; sightings: number[]; photos: number };
 export type Status = {
@@ -113,6 +114,7 @@ export const api = {
     send("POST", `/subjects/${id}/sightings`, { sightings }),
   assign: (sighting: number, subject_id: number | null) =>
     send("POST", `/sightings/${sighting}/assign`, { subject_id }),
+  dismiss: (sighting: number) => send<void>("DELETE", `/sightings/${sighting}`),
   startIndex: () => send("POST", "/index/start"),
   pauseIndex: () => send("POST", "/index/pause"),
   failures: () => call<Failure[]>("/index/errors"),

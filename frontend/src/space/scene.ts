@@ -14,8 +14,9 @@ export type Box = { left: number; top: number; width: number; height: number };
 export type Placed = { id: number; box: Box };
 /** `maybe` is where the row of possible matches starts, when there are certain ones above it. */
 export type Shown = { placed: Placed[]; maybe: number | null };
-const MAYBE = 8; // possible matches in that row
-const LABEL = 38;
+export const MAYBE = 16; // possible matches in those rows
+const LABEL = 40;
+const CLOSEST = 170; // largest height of pictures that are no match
 
 export const viewHeight = (distance: number) => 2 * distance * Math.tan((FOV * Math.PI) / 360);
 
@@ -82,7 +83,7 @@ export class Scene {
   }
 
   /** Lights the matches, brings the best forward into the free area, and dims the rest. */
-  show(found: Found, area: Box, screen: { width: number; height: number }, time: number): Shown {
+  show(found: Found, area: Box, screen: { width: number; height: number }, time: number, beams: boolean): Shown {
     const exact = found.results.length > 0;
     const chosen = (exact ? found.results : found.closest.map((id) => ({ id, strong: false })))
       .filter((r) => this.at.has(r.id));
@@ -95,21 +96,20 @@ export class Scene {
     if (strong.size && strong.size < front.length) {
       const sure = front.slice(0, strong.size);
       const rest = front.slice(strong.size, strong.size + MAYBE);
-      const low = Math.round((area.height - LABEL) * 0.27);
-      maybe = area.top + area.height - low - LABEL;
-      const above = { ...area, height: maybe - area.top - 12 };
-      boxes = [
-        ...fit(shapes(sure), above),
-        ...fit(shapes(rest), { ...area, top: maybe + LABEL, height: low }),
-      ];
+      const above = fit(shapes(sure), { ...area, height: (area.height - LABEL) * 0.7 });
+      const end = Math.max(...above.map((b) => b.top + b.height));
+      const smallest = Math.min(...above.map((b) => b.height));
+      maybe = end + 14;
+      const room = { ...area, top: maybe + LABEL, height: area.top + area.height - maybe - LABEL };
+      boxes = [...above, ...fit(shapes(rest), room, smallest * 0.8)];
       front = [...sure, ...rest];
-    } else boxes = fit(shapes(front), area);
+    } else boxes = fit(shapes(front), area, exact ? undefined : CLOSEST);
     const unit = viewHeight(CAMERA) / screen.height;
 
     const next = this.home.slice();
     for (let i = 0; i < this.ids.length; i++) {
       next[i * 5 + 2] = this.home[i * 5 + 2] - 6;
-      next[i * 5 + 4] = 0.05;
+      next[i * 5 + 4] = beams ? 0.012 : 0.05; // beams need a dark room
     }
     for (const r of ordered) next[this.at.get(r.id)! * 5 + 4] = 0.4;
 
@@ -190,6 +190,32 @@ export class Scene {
     return busy;
   }
 
+  private spot(i: number) {
+    const [x, y, z, height] = this.home.subarray(i * 5, i * 5 + 4);
+    return { id: this.ids[i], x, y, z, height, width: height * this.ratio[i] };
+  }
+
+  /** The next picture for the arrow keys: nearest in that direction, or nearest to the middle. */
+  walk(from: number | null, to: { x: number; y: number }, middle: { x: number; y: number }) {
+    const start = from === null ? undefined : this.at.get(from);
+    const o = start === undefined ? null : start * 5;
+    const [cx, cy] = o === null ? [middle.x, middle.y] : [this.home[o], this.home[o + 1]];
+    let best = -1;
+    let least = Infinity;
+    for (let i = 0; i < this.ids.length; i++) {
+      if (i === start) continue;
+      const dx = this.home[i * 5] - cx;
+      const dy = this.home[i * 5 + 1] - cy;
+      const ahead = o === null ? 0 : dx * to.x + dy * to.y;
+      const aside = o === null ? Math.hypot(dx, dy) : Math.abs(dx * to.y) + Math.abs(dy * to.x);
+      if (o !== null && (ahead < 0.2 || aside > ahead * 1.5)) continue;
+      const cost = ahead + aside * 2;
+      if (cost < least) [best, least] = [i, cost];
+    }
+    const found = best < 0 ? start : best;
+    return found === undefined ? null : this.spot(found);
+  }
+
   /** The picture under a point given in front-plane units, as seen from the camera. */
   pick(x: number, y: number, camera: { x: number; y: number; z: number }): number | null {
     let best = -1;
@@ -212,7 +238,7 @@ export class Scene {
 }
 
 /** Rows that fill the width, as large as the area allows, without cropping. */
-export function fit(ratios: number[], area: Box, gap = 8): Box[] {
+export function fit(ratios: number[], area: Box, tallest = 440, gap = 8): Box[] {
   if (!ratios.length || area.width < 50 || area.height < 50) return ratios.map(() => area);
   const build = (goal: number) => {
     const rows: { items: number[]; height: number }[] = [];
@@ -220,7 +246,7 @@ export function fit(ratios: number[], area: Box, gap = 8): Box[] {
     let sum = 0;
     const close = (last: boolean) => {
       const full = (area.width - gap * (items.length - 1)) / sum;
-      rows.push({ items, height: last ? Math.min(goal, full) : full });
+      rows.push({ items, height: Math.min(tallest, last ? Math.min(goal, full) : full) });
       items = [];
       sum = 0;
     };
@@ -237,7 +263,7 @@ export function fit(ratios: number[], area: Box, gap = 8): Box[] {
   let best = build(24);
   let shrink = 1;
   let most = 0;
-  for (let goal = 24; goal <= Math.min(area.height, 440); goal += 4) {
+  for (let goal = 24; goal <= Math.min(area.height, tallest); goal += 4) {
     const next = build(goal);
     const scale = Math.min(1, area.height / next.height);
     const shown = next.rows.reduce(

@@ -1,20 +1,29 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { api, fileName, thumb, type Found, type Photo, type SpaceData } from "../lib/api";
+import { api, fileName, thumb, type Found, type Photo, type SpaceData, type Subject } from "../lib/api";
 import { setOrigin } from "../lib/origin";
 import { gelColor } from "../ui/Gel";
-import { CAMERA, FEATURED, FOV, Scene, viewHeight, type Box, type Shown } from "./scene";
+import { rove } from "../ui/roving";
+import { CAMERA, FEATURED, FOV, Scene, viewHeight, type Box, type Placed, type Shown } from "./scene";
 
 const HOUSE = "#0d0626";
+const BACK = 14; // how far behind the front plane the beams are
 const SHARP = 40; // pictures shown with their own, larger image
 
+type Walk = (from: number | null, x: number, y: number) => Placed | null;
+const STEPS: Record<string, [number, number] | undefined> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 const EMPTY: Shown = { placed: [], maybe: null };
 
 type Props = {
   photos: Photo[];
   found: Found | null;
-  people: number[]; // whose lights are on
+  people: Subject[]; // whose lights are on
   still: boolean; // reduced motion
   onOpen: (id: number) => void;
   onFail: () => void;
@@ -25,6 +34,19 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
   const [{ placed, maybe }, setShown] = useState(EMPTY);
   const names = useMemo(() => new Map(photos.map((p) => [p.id, fileName(p.path)])), [photos]);
   const highlight = useRef<(id: number | null) => void>(() => {});
+  const walk = useRef<Walk>(() => null);
+  const [visit, setVisit] = useState<Placed | null>(null); // the picture reached by arrow keys
+  const [tab, setTab] = useState(0);
+  useEffect(() => setTab(0), [placed]);
+
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const leaveVisit = useCallback(() => setVisit(null), []);
 
   // Ask again when pictures were added, but not for every single one while indexing.
   const wanted = Math.ceil(photos.length / 25);
@@ -47,7 +69,8 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
         gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
         onCreated={({ gl }) => {
           gl.setClearColor(HOUSE);
-          gl.domElement.addEventListener("webglcontextlost", onFail, { once: true });
+          // Leaving the stage releases the graphics context too; that is not a failure.
+          gl.domElement.addEventListener("webglcontextlost", () => mounted.current && onFail());
         }}
       >
         {space && (
@@ -60,26 +83,56 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
             onOpen={onOpen}
             onPlaced={setShown}
             highlight={highlight}
+            walk={walk}
+            onLeave={leaveVisit}
           />
         )}
       </Canvas>
+      {!found && space && (
+        <button
+          type="button"
+          className={visit ? "pointer-events-none absolute" : "sr-only"}
+          style={visit?.box}
+          aria-label={visit ? names.get(visit.id) : "Your pictures. Use the arrow keys to walk through them"}
+          onFocus={() => setVisit((v) => v ?? walk.current(null, 0, 0))}
+          onBlur={() => {
+            setVisit(null);
+            highlight.current(null);
+          }}
+          onKeyDown={(e) => {
+            const step = STEPS[e.key];
+            if (!step) return;
+            e.preventDefault();
+            setVisit((v) => walk.current(v?.id ?? null, ...step) ?? v);
+          }}
+          onClick={() => {
+            if (!visit) return setVisit(walk.current(null, 0, 0));
+            setOrigin(new DOMRect(visit.box.left, visit.box.top, visit.box.width, visit.box.height));
+            onOpen(visit.id);
+          }}
+        />
+      )}
       {found && maybe !== null && (
-        <h2 className="pointer-events-none absolute left-4 text-2xl sm:left-8" style={{ top: maybe }}>
+        <h2 className="appear-late pointer-events-none absolute left-4 text-2xl sm:left-8" style={{ top: maybe }}>
           These might also fit
         </h2>
       )}
       {found && (
-        <ul aria-label={found.results.length ? "Matches" : "Closest pictures"}>
-          {placed.map(({ id, box }) => (
+        <ul aria-label={found.results.length ? "Matches" : "Closest pictures"} onKeyDown={rove}>
+          {placed.map(({ id, box }, i) => (
             <li key={id}>
               <button
                 type="button"
                 className="absolute"
+                tabIndex={i === tab ? 0 : -1}
                 style={box}
                 aria-label={names.get(id)}
                 onPointerEnter={() => highlight.current(id)}
                 onPointerLeave={() => highlight.current(null)}
-                onFocus={() => highlight.current(id)}
+                onFocus={() => {
+                  setTab(i);
+                  highlight.current(id);
+                }}
                 onBlur={() => highlight.current(null)}
                 onClick={(e) => {
                   setOrigin(e.currentTarget.getBoundingClientRect());
@@ -131,10 +184,11 @@ const BEAM_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uPower;
   uniform float uAim;
+  uniform float uMeet; // how far down the beams cross
   varying vec2 vUv;
   void main() {
     float fall = 1.0 - vUv.y;
-    float middle = mix(0.5 - uAim, 0.5, fall);
+    float middle = 0.5 - uAim * (1.0 - fall / uMeet);
     float reach = mix(0.015, 0.2, fall);
     float across = abs(vUv.x - middle) / reach;
     float beam = smoothstep(1.0, 0.55, across) * (0.35 + 0.65 * exp(-fall * 1.6));
@@ -178,14 +232,16 @@ type InnerProps = {
   space: SpaceData;
   photos: Photo[];
   found: Found | null;
-  people: number[];
+  people: Subject[];
   still: boolean;
   onOpen: (id: number) => void;
   onPlaced: (shown: Shown) => void;
   highlight: { current: (id: number | null) => void };
+  walk: { current: Walk };
+  onLeave: () => void;
 };
 
-function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highlight }: InnerProps) {
+function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highlight, walk, onLeave }: InnerProps) {
   const { scene, camera, gl, size, invalidate, setDpr } = useThree();
   const view = camera as THREE.PerspectiveCamera;
   const previous = useRef<Scene | null>(null);
@@ -206,6 +262,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
   const eye = useRef({ goal: new THREE.Vector3(0, 0, CAMERA), rest: new THREE.Vector3(0, 0, CAMERA) });
   const lean = useRef({ x: 0, y: 0, toX: 0, toY: 0 });
   const pace = useRef({ last: 0, frames: 0, total: 0, dpr: Math.min(1.5, window.devicePixelRatio) });
+  const meet = useRef(0.55);
   const searching = found !== null;
 
   // One mesh per thumbnail sheet, so the whole library takes a handful of draw calls.
@@ -283,7 +340,9 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
         width: size.width - side * 2,
         height: Math.max(60, (dock?.top ?? size.height) - top - 12),
       };
-      const shown = world.show(found, area, size, time);
+      const shown = world.show(found, area, size, time, people.length > 0);
+      const last = Math.max(...shown.placed.map((p) => p.box.top + p.box.height));
+      meet.current = 0.5 + ((top + last) / 2 / size.height - 0.5) / 1.1;
       featured.current = shown.placed.map((p) => p.id);
       onPlaced(shown);
       eye.current.goal.set(0, 0, CAMERA);
@@ -302,35 +361,36 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
   }, [world, found, size.width, size.height, still, onPlaced, view, invalidate]);
 
   // One beam for each person whose light is on. Beams overlap where people are searched together.
-  const lights = people.join(",");
+  const lights = people.map((p) => `${p.id}-${p.color}`).join(",");
   useEffect(() => {
-    people.forEach((id, i) => {
+    people.forEach((person, i) => {
+      const { id } = person;
       let beam = beams.current.get(id);
       if (!beam) {
         const material = new THREE.ShaderMaterial({
           vertexShader: SHARP_VERTEX,
           fragmentShader: BEAM_FRAGMENT,
           uniforms: {
-            uColor: { value: cssColor(gelColor(id)) },
+            uColor: { value: cssColor(gelColor(person)) },
             uPower: { value: 0 },
             uAim: { value: 0 },
+            uMeet: { value: 0.55 },
           },
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           transparent: true,
         });
         beam = { mesh: new THREE.Mesh(plane, material), goal: 0 };
-        beam.mesh.position.set(0, 0, -1.2);
-        beam.mesh.scale.set(viewHeight(CAMERA + 1.2) * 2.4, viewHeight(CAMERA + 1.2) * 1.05, 1);
+        beam.mesh.renderOrder = -1;
         scene.add(beam.mesh);
         beams.current.set(id, beam);
       }
       beam.mesh.material.uniforms.uAim.value = people.length > 1 ? 0.3 * (0.5 - i / (people.length - 1)) * 2 : 0.12;
-      beam.goal = 0.42;
+      beam.goal = searching ? 0.5 : 0.85;
     });
-    for (const [id, beam] of beams.current) if (!people.includes(id)) beam.goal = 0;
+    for (const [id, beam] of beams.current) if (!people.some((p) => p.id === id)) beam.goal = 0;
     invalidate();
-  }, [lights, plane, scene, invalidate]);
+  }, [lights, searching, plane, scene, invalidate]);
 
   // Everything this component put on the graphics chip goes away with it.
   useEffect(
@@ -351,7 +411,21 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
     highlight.current = (id) => {
       if (world.hover(id)) invalidate();
     };
-  }, [world, highlight, invalidate]);
+    walk.current = (from, x, y) => {
+      const { goal, rest } = eye.current;
+      const next = world.walk(from, { x, y }, goal);
+      if (!next) return null;
+      goal.set(next.x, next.y, Math.max(goal.z > 12 ? CAMERA : goal.z, next.z + 6));
+      rest.copy(goal);
+      world.hover(next.id);
+      invalidate();
+      const pixels = size.height / viewHeight(goal.z - next.z - 0.35);
+      const width = next.width * pixels;
+      const height = next.height * pixels;
+      const box = { left: (size.width - width) / 2, top: (size.height - height) / 2, width, height };
+      return { id: next.id, box };
+    };
+  }, [world, highlight, walk, size.width, size.height, invalidate]);
 
   // Dragging moves through the library, the wheel goes deeper, a click opens.
   useEffect(() => {
@@ -373,6 +447,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
       goal.x = THREE.MathUtils.clamp(goal.x, -world.width / 2, world.width / 2);
       goal.y = THREE.MathUtils.clamp(goal.y, -world.height / 2, world.height / 2);
       rest.copy(goal);
+      onLeave();
       invalidate();
     };
     const down = (e: PointerEvent) => {
@@ -443,7 +518,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
       canvas.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("wheel", wheel);
     };
-  }, [world, gl, view, searching, still, onOpen, invalidate]);
+  }, [world, gl, view, searching, still, onOpen, onLeave, invalidate]);
 
   function wantSharp(): number[] {
     if (searching) return featured.current;
@@ -538,6 +613,13 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
         power.value += left * (still ? 1 : 1 - Math.exp(-delta / 140));
         busy = true;
       } else power.value = beam.goal;
+      // Behind the whole library, or just behind the matches once the rest is in the dark:
+      // either way the color never touches a picture that is lit.
+      const back = searching ? 1.2 : BACK;
+      const height = viewHeight(CAMERA + back) * 1.1;
+      beam.mesh.position.z = -back;
+      beam.mesh.scale.set(height * 2.2, height, 1);
+      beam.mesh.material.uniforms.uMeet.value = searching ? meet.current : 0.55;
       beam.mesh.visible = power.value > 0.003;
     }
 

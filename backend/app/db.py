@@ -37,7 +37,8 @@ CREATE VIRTUAL TABLE IF NOT EXISTS ocr USING fts5(  -- rowid is the picture
 CREATE TABLE IF NOT EXISTS subjects (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    kind TEXT NOT NULL CHECK (kind IN ('person', 'cat', 'dog'))
+    kind TEXT NOT NULL CHECK (kind IN ('person', 'cat', 'dog')),
+    color INTEGER                       -- which gel, 0 to 7; kept for as long as the name exists
 );
 CREATE TABLE IF NOT EXISTS aliases (    -- other words for a subject, such as "me"
     alias TEXT PRIMARY KEY COLLATE NOCASE,
@@ -74,6 +75,13 @@ def init_db() -> None:
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
+        # Libraries made before names had a stored color
+        if "color" not in {r["name"] for r in db.execute("PRAGMA table_info(subjects)")}:
+            db.execute("ALTER TABLE subjects ADD COLUMN color INTEGER")
+            db.execute(
+                "UPDATE subjects SET color = "
+                "(SELECT count(*) FROM subjects s WHERE s.id < subjects.id) % 8"
+            )
 
 
 @contextmanager

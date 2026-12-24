@@ -2,13 +2,14 @@ import * as m from "motion/react-m";
 import { useRef } from "react";
 import { face, type Subject } from "../lib/api";
 
-export const gelColor = (subject: number) => `var(--gel-${(subject - 1) % 8})`;
+export const gelColor = (subject: Subject) => `var(--gel-${subject.color ?? 0})`;
 
 type Props = {
   subject: Subject;
   lit: boolean;
   onToggle: () => void;
   onPair: (other: number) => void; // dropped on someone else
+  onAim: (other: number | null) => void; // held over someone else
 };
 
 const canDrag = window.matchMedia("(pointer: fine)").matches;
@@ -22,7 +23,7 @@ function under(x: number, y: number, self: Element | null) {
   return null;
 }
 
-export function Gel({ subject, lit, onToggle, onPair }: Props) {
+export function Gel({ subject, lit, onToggle, onPair, onAim }: Props) {
   const self = useRef<HTMLButtonElement>(null);
   const target = useRef<HTMLElement | null>(null);
   const dragged = useRef(false);
@@ -32,6 +33,8 @@ export function Gel({ subject, lit, onToggle, onPair }: Props) {
     target.current?.removeAttribute("data-over");
     next?.setAttribute("data-over", "");
     target.current = next;
+    onAim(next ? Number(next.dataset.gel) : null);
+    self.current?.toggleAttribute("data-aimed", next !== null);
   }
 
   return (
@@ -41,7 +44,7 @@ export function Gel({ subject, lit, onToggle, onPair }: Props) {
       className="gel shrink-0"
       data-gel={subject.id}
       aria-pressed={lit}
-      style={{ "--gel": gelColor(subject.id) }}
+      style={{ "--gel": gelColor(subject) }}
       drag={canDrag}
       dragSnapToOrigin
       dragMomentum={false}

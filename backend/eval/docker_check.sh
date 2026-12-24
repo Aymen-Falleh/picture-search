@@ -13,7 +13,7 @@ find testset/images -type f -name '*.jpg' | sort | head -n "$count" | xargs -I{}
 docker run -d --name $name --network none --memory 1536m --cap-drop ALL \
   --security-opt no-new-privileges:true --user "$(id -u):$(id -g)" \
   -v "$work/photos:/photos:ro" -v "$work/data:/data" -v "$PWD/data/models:/data/models:ro" \
-  rag_for_pictures-app >/dev/null
+  picture-search-app >/dev/null
 
 inside() { docker exec -i $name python -; }
 start() {

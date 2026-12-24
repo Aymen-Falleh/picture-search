@@ -23,7 +23,7 @@ licensed pictures. Run it again with `uv run python -m eval.trial <step>` in `ba
   and other pictures without a visible animal, so these are not true detection rates.
 
 ## Settings chosen
-- Faces: detection score 0.6, faces from 20 px. Going down to 0.45 found more people but dropped
+- Faces: detection score 0.6 at the time, 0.7 since version 1.0 (a sleeve had passed for a face); from 20 px. Going down to 0.45 found more people but dropped
   correct results from 92% to 84%.
 - People: a match needs a similarity of 0.4; matches above 0.5 serve as extra references. This raised
   pictures found from 67% to 78%.

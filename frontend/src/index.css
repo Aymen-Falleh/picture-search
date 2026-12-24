@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/sofia-sans/wght.css";
 @import "@fontsource-variable/sofia-sans-extra-condensed/wght.css";
+@custom-variant short {
+  @media (max-height: 37.5rem) {
+    @slot;
+  }
+}
+
 
 @theme {
   --font-sans: "Sofia Sans Variable", system-ui, sans-serif;

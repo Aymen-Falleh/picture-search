@@ -56,7 +56,7 @@ export function SearchDock(props: Props) {
     <section
       id="dock"
       aria-label="Search"
-      className={`fixed! inset-x-0 bottom-0 z-10 px-4 pt-4 pb-5 sm:px-8 sm:pb-7 ${
+      className={`fixed! short:static! inset-x-0 bottom-0 z-10 px-4 pt-4 pb-5 sm:px-8 sm:pb-7 ${
         props.stage ? "shade-up pointer-events-none *:pointer-events-auto" : "bg-house"
       }`}
     >

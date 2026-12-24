@@ -2,6 +2,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const small = window.matchMedia("(max-width: 40rem)");
+const short = window.matchMedia("(max-height: 37.5rem)"); // zoomed in, or a phone on its side
 const KEY = "picture-search-view";
 
 function hasGraphics() {
@@ -22,16 +23,23 @@ function remembered() {
   }
 }
 
+/** Follows a media query. */
+function useMedia(query: MediaQueryList) {
+  return useSyncExternalStore(
+    (changed) => {
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => query.matches,
+  );
+}
+
 /** The 3D space or the flat grid. Grid first with reduced motion, on phones, or without WebGL. */
 export function useSpace() {
-  const reduced = useSyncExternalStore(
-    (changed) => {
-      still.addEventListener("change", changed);
-      return () => still.removeEventListener("change", changed);
-    },
-    () => still.matches,
-  );
-  const [able, setAble] = useState(hasGraphics);
+  const reduced = useMedia(still);
+  const low = useMedia(short); // no room for matches between title and search field
+  const [graphics, setAble] = useState(hasGraphics);
+  const able = graphics && !low;
   const [choice, setChoice] = useState(remembered);
   const deep = able && (choice ? choice === "space" : !reduced && !small.matches);
   const choose = useCallback((view: "space" | "grid") => {

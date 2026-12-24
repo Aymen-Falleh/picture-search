@@ -189,35 +189,12 @@ export function App() {
         )}
       </nav>
 
+      <main className={view === "pictures" && !stage ? "pb-72 short:pb-8" : ""}>
       {view === "people" && <People subjects={subjects} refresh={refresh} onChanged={reloadSubjects} />}
       {view === "library" && <Library status={status} />}
       {view === "pictures" && (
         <>
-          {stage && (
-            <Suspense fallback={null}>
-              <Stage
-                photos={photos!}
-                found={found}
-                people={lights}
-                still={reduced}
-                onOpen={openPhoto}
-                onFail={giveUp}
-              />
-            </Suspense>
-          )}
-          <main className={stage ? "" : "pb-72"}>
-            <Pictures
-              photos={photos}
-              status={status}
-              found={found}
-              asked={asked}
-              error={photos ? "" : libraryError}
-              stage={stage}
-              onGrid={() => setGridFor(found)}
-              onRetry={() => window.location.reload()}
-              onOpen={openPhoto}
-            />
-          </main>
+          {/* First in reading order: ask, then look. On screen it stays at the bottom. */}
           {photos !== null && photos.length > 0 && (
             <SearchDock
               text={rest}
@@ -247,8 +224,32 @@ export function App() {
               onClear={() => ask({})}
             />
           )}
+          {stage && (
+            <Suspense fallback={null}>
+              <Stage
+                photos={photos!}
+                found={found}
+                people={lights}
+                still={reduced}
+                onOpen={openPhoto}
+                onFail={giveUp}
+              />
+            </Suspense>
+          )}
+            <Pictures
+              photos={photos}
+              status={status}
+              found={found}
+              asked={asked}
+              error={photos ? "" : libraryError}
+              stage={stage}
+              onGrid={() => setGridFor(found)}
+              onRetry={() => window.location.reload()}
+              onOpen={openPhoto}
+            />
         </>
       )}
+      </main>
 
       {route.photo !== null && (
         <PhotoView

@@ -85,7 +85,7 @@ try {
     return { id, bytes: [...bytes], count: list.length };
   });
   await page.locator("input[type=file]").setInputFiles({ name: "example.webp", mimeType: "image/webp", buffer: Buffer.from(cat.bytes) });
-  await page.waitForTimeout(2500);
+  await page.getByRole("heading", { name: /match/ }).filter({ hasNotText: "No good" }).waitFor({ timeout: 15000 });
   check("search by picture finds that picture first", (await page.locator(".rows img").first().getAttribute("src")) === `/api/photos/${cat.id}/image`, await title());
   await page.locator("input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await page.waitForTimeout(300);

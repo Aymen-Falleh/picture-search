@@ -18,7 +18,16 @@ def status(request: Request) -> dict:
             "SELECT count(*) FROM embeddings e JOIN photos p ON p.id = e.photo_id "
             "WHERE p.missing = 0"
         ).fetchone()[0]
-    return {**asdict(request.app.state.indexer.progress), "photos": photos, "ready": ready}
+        finished = db.execute(
+            "SELECT s.stage, count(*) FROM stages s JOIN photos p ON p.id = s.photo_id "
+            "WHERE p.missing = 0 AND s.error IS NULL GROUP BY s.stage"
+        ).fetchall()
+    return {
+        **asdict(request.app.state.indexer.progress),
+        "photos": photos,
+        "ready": ready,
+        "finished": {stage: count for stage, count in finished},
+    }
 
 
 @router.get("")

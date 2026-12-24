@@ -28,6 +28,10 @@ class SubjectChange(BaseModel):
     aliases: list[Name] | None = Field(default=None, max_length=10)
 
 
+class Sightings(BaseModel):
+    sightings: list[int] = Field(min_length=1, max_length=5000)
+
+
 class Assignment(BaseModel):
     subject_id: int | None  # null: "this is not them"
 
@@ -170,6 +174,15 @@ def add_example(subject_id: int, request: Request, file: Annotated[UploadFile, F
             "SELECT count(DISTINCT photo_id) FROM sightings WHERE subject_id=?", (subject_id,)
         ).fetchone()[0]
     return {"photos": photos}
+
+
+@router.post("/subjects/{subject_id}/sightings")
+def confirm(subject_id: int, chosen: Sightings) -> dict:
+    """The user says all of these are this person or pet."""
+    with connect() as db:
+        _confirm(db, _subject(db, subject_id), chosen.sightings)
+    assign()
+    return {"id": subject_id}
 
 
 @router.get("/groups")

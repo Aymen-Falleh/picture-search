@@ -9,6 +9,17 @@ from app.indexing.thumbs import copy_path
 router = APIRouter(prefix="/api/photos", tags=["photos"])
 
 
+@router.get("")
+def every_photo() -> list[dict]:
+    """Pictures ready to be shown, in folder order."""
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id, path, width, height FROM photos "
+            "WHERE missing = 0 AND width IS NOT NULL ORDER BY path"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 @router.get("/{photo_id}")
 def photo(photo_id: int) -> dict:
     with connect() as db:
@@ -23,7 +34,12 @@ def photo(photo_id: int) -> dict:
             "FROM sightings WHERE photo_id = ? ORDER BY x",
             (photo_id,),
         ).fetchall()
-    return {**dict(row), "sightings": [dict(s) for s in found]}
+        text = db.execute("SELECT text FROM ocr WHERE rowid = ?", (photo_id,)).fetchone()
+    return {
+        **dict(row),
+        "text": text["text"] if text else "",
+        "sightings": [dict(s) for s in found],
+    }
 
 
 @router.get("/{photo_id}/image")

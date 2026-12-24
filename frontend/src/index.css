@@ -1,1 +1,224 @@
 @import "tailwindcss";
+@import "@fontsource-variable/sofia-sans/wght.css";
+@import "@fontsource-variable/sofia-sans-extra-condensed/wght.css";
+
+@theme {
+  --font-sans: "Sofia Sans Variable", system-ui, sans-serif;
+  --font-bill: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+  --color-house: oklch(0.17 0.065 286);
+  --color-wing: oklch(0.225 0.08 286);
+  --color-rail: oklch(0.42 0.1 286);
+  --color-tungsten: oklch(0.95 0.035 85);
+  --color-dim: oklch(0.79 0.045 290);
+  --color-alarm: oklch(0.78 0.14 30);
+  --ease-cue: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --gel-0: oklch(0.82 0.16 75);
+  --gel-1: oklch(0.73 0.18 5);
+  --gel-2: oklch(0.76 0.12 205);
+  --gel-3: oklch(0.81 0.17 135);
+  --gel-4: oklch(0.76 0.13 305);
+  --gel-5: oklch(0.71 0.18 38);
+  --gel-6: oklch(0.91 0.15 102);
+  --gel-7: oklch(0.74 0.12 245);
+}
+
+@layer base {
+  html {
+    background: var(--color-house);
+    color: var(--color-tungsten);
+    font-family: var(--font-sans);
+    font-size: 106.25%;
+    line-height: 1.45;
+    scrollbar-color: var(--color-rail) var(--color-house);
+    accent-color: var(--color-tungsten);
+    caret-color: var(--gel-0);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-bill);
+    font-weight: 750;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-tungsten);
+    color: var(--color-house);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tungsten);
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--color-dim);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.6rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--color-rail);
+    padding: 0.35rem 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--color-tungsten);
+  }
+  .btn:active:not(:disabled) {
+    background: var(--color-rail);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-lit {
+    border-color: var(--color-tungsten);
+    background: var(--color-tungsten);
+    color: var(--color-house);
+  }
+  .btn-lit:hover:not(:disabled) {
+    background: white;
+  }
+  .btn-lit:active:not(:disabled) {
+    background: var(--color-dim);
+  }
+  .field {
+    min-height: 2.6rem;
+    min-width: 0;
+    border: 1px solid var(--color-rail);
+    background: var(--color-house);
+    padding: 0.35rem 0.75rem;
+  }
+  .field:hover {
+    border-color: var(--color-dim);
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-rail);
+    text-underline-offset: 0.25em;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A lighting gel: a flat sheet of color with a punched corner. */
+  .gel {
+    --hole: radial-gradient(circle at calc(100% - 0.7rem) 0.7rem, transparent 0.2rem, black 0.23rem);
+    display: inline-flex;
+    min-height: 2.9rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.2rem 1.6rem 0.2rem 0.2rem;
+    background: color-mix(in oklch, var(--gel) 24%, var(--color-house));
+    color: var(--color-tungsten);
+    font-weight: 650;
+    white-space: nowrap;
+    mask: var(--hole);
+    transition: background-color 0.25s var(--ease-cue), color 0.15s;
+  }
+  .gel:hover {
+    background: color-mix(in oklch, var(--gel) 42%, var(--color-house));
+  }
+  .gel[aria-pressed="true"] {
+    background: var(--gel);
+    color: var(--color-house);
+  }
+  .gel:focus-visible {
+    outline-offset: -4px;
+  }
+  .gel[aria-pressed="true"]:focus-visible {
+    outline-color: var(--color-house);
+  }
+  .gel img {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+  }
+
+  .stage {
+    appearance: none;
+    background: var(--color-rail);
+  }
+  .stage::-webkit-progress-bar {
+    background: var(--color-rail);
+  }
+  .stage::-webkit-progress-value {
+    background: var(--color-tungsten);
+  }
+  .stage::-moz-progress-bar {
+    background: var(--color-tungsten);
+  }
+
+  /* Rows of pictures at their own proportions, no cropping worth noticing. */
+  .rows {
+    --row: 13rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rows::after {
+    content: "";
+    flex: 1e6 1 0;
+  }
+  .rows > li {
+    position: relative;
+    flex: var(--ratio) 1 calc(var(--ratio) * var(--row));
+    max-width: calc(var(--ratio) * var(--row) * 1.6);
+    aspect-ratio: var(--ratio);
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--row);
+  }
+  .rows button {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-wing);
+  }
+  .rows img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.3s var(--ease-cue);
+  }
+  .rows button:focus-visible {
+    outline-offset: -3px;
+  }
+  .rows.unlit img {
+    opacity: 0.42;
+  }
+  .rows.unlit button:is(:hover, :focus-visible) img {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .rows {
+    --row: 7.5rem;
+  }
+  .rows > li {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

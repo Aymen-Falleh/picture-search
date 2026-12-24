@@ -12,6 +12,7 @@ dependencies = [
     "pillow-heif",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
+    "rapidocr>=3.10.1,<4",
     "tokenizers>=0.23.3,<1",
     "uvicorn>=0.58.0",
 ]

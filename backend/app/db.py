@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector BLOB NOT NULL,
     changed INTEGER NOT NULL DEFAULT (unixepoch('subsec') * 1000)
 );
+CREATE VIRTUAL TABLE IF NOT EXISTS ocr USING fts5(  -- rowid is the picture
+    text, tokenize = "porter unicode61 remove_diacritics 2"
+);
 CREATE TABLE IF NOT EXISTS subjects (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,

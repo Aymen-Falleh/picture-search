@@ -1,0 +1,103 @@
+import type { Found, Photo, Status, Subject } from "../lib/api";
+import { plural, seconds } from "../lib/api";
+import { href } from "../lib/route";
+import { Link } from "../ui/Link";
+import { PictureRows } from "../ui/PictureRows";
+
+type Props = {
+  photos: Photo[] | null;
+  status: Status | null;
+  found: Found | null;
+  asked: string; // what was searched for, in words
+  error: string;
+  onOpen: (id: number) => void;
+};
+
+export function names(ids: number[], subjects: Subject[], joiner = "and") {
+  const found = ids.map((id) => subjects.find((s) => s.id === id)?.name ?? "someone deleted");
+  return found.length < 2 ? found.join("") : `${found.slice(0, -1).join(", ")} ${joiner} ${found.at(-1)}`;
+}
+
+export function Pictures({ photos, status, found, asked, error, onOpen }: Props) {
+  if (error) {
+    return (
+      <div role="alert" className="max-w-[60ch] px-4 pt-16 sm:px-8">
+        <h1 className="text-5xl">That search did not work</h1>
+        <p className="mt-4 text-lg">{error}</p>
+      </div>
+    );
+  }
+  if (!photos) return <p className="px-4 pt-16 text-dim sm:px-8">Opening your library…</p>;
+  if (!photos.length) return <FirstRun status={status} />;
+
+  if (!found) {
+    return (
+      <>
+        <h1 className="sr-only">Your pictures</h1>
+        <PictureRows photos={photos} label="Your pictures" unlit onOpen={onOpen} />
+      </>
+    );
+  }
+
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const pick = (ids: number[]) => ids.map((id) => byId.get(id)).filter((p) => p !== undefined);
+  const strong = pick(found.results.filter((r) => r.strong).map((r) => r.id));
+  const weak = pick(found.results.filter((r) => !r.strong).map((r) => r.id));
+  const closest = pick(found.closest);
+
+  return (
+    <div className="px-4 pt-6 sm:px-8">
+      <header className="mb-6" aria-live="polite">
+        <h1 className="text-5xl sm:text-7xl">
+          {strong.length
+            ? `${plural(strong.length, "picture")} ${strong.length === 1 ? "matches" : "match"}`
+            : weak.length
+              ? "Nothing certain"
+              : "No good match"}
+        </h1>
+        <p className="mt-2 text-lg text-dim">
+          {asked} · looked at {plural(found.searched, "picture")} in {seconds(found.ms)}
+        </p>
+      </header>
+      {strong.length > 0 && <PictureRows photos={strong} label="Matches" onOpen={onOpen} />}
+      {weak.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-3xl">{strong.length ? "These might also fit" : "These might fit"}</h2>
+          <PictureRows photos={weak} label="Possible matches" onOpen={onOpen} />
+        </section>
+      )}
+      {!found.results.length && (
+        <section>
+          <p className="mb-6 max-w-[60ch]">
+            Try fewer words, or describe what can be seen in the picture.
+          </p>
+          {closest.length > 0 && (
+            <>
+              <h2 className="mb-3 text-3xl">The closest pictures in your library</h2>
+              <PictureRows photos={closest} label="Closest pictures" unlit onOpen={onOpen} />
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function FirstRun({ status }: { status: Status | null }) {
+  const running = status?.state === "running";
+  return (
+    <div className="max-w-[62ch] px-4 pt-16 sm:px-8">
+      <h1 className="text-5xl sm:text-7xl">
+        {running ? "Your pictures are coming in" : "No pictures yet"}
+      </h1>
+      <p className="mt-5 text-lg">
+        {running
+          ? "They appear here as soon as they are ready. You can search before the work is finished."
+          : "Let the app look through your folder once. Your pictures are only read, never changed, and nothing leaves this computer."}
+      </p>
+      <Link to={href({ view: "library" })} className="btn btn-lit mt-6">
+        Open the library
+      </Link>
+    </div>
+  );
+}

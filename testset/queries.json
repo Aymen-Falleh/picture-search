@@ -378,5 +378,24 @@
     "a big rock in the sea behind bushes": ["c57b8ff1c1.jpg"],
     "a brown dog with a harness on a stony beach": ["17615aa020.jpg"],
     "square slices of pizza on a plate": ["7b14d3e453.jpg"]
-  }
+  },
+  "short_present": {
+    "a cat": "cat",
+    "cats": "cat",
+    "a dog": "dog",
+    "dog": "dog",
+    "a sign": "sign",
+    "a chart": "chart",
+    "pizza": "pizza",
+    "bicycle": "bicycle",
+    "a cake": "birthday",
+    "books": "books",
+    "a guitar": "guitar",
+    "snow": "snow",
+    "sunset": "beach-sunset",
+    "a forest": "forest",
+    "city at night": "city",
+    "a diagram": "diagram"
+  },
+  "short_absent": ["a violin", "an elephant", "a piano", "a horse", "a zebra", "a camel", "sushi", "a toothbrush", "a tiger", "a wedding", "a snake", "a penguin", "hamburger", "a cactus", "tennis", "a clown", "a helicopter", "a whale", "a giraffe", "ice cream", "a waterfall", "a fireplace", "a spider", "a tractor", "grapes", "a turtle", "a swimming pool", "a kite"]
 }

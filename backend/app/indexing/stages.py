@@ -130,7 +130,7 @@ def load_text():
 STAGES = [
     Stage("copies", 1, load_copies),
     Stage("embed", 1, load_embed),
-    Stage("faces", 1, load_faces),
+    Stage("faces", 2, load_faces),
     Stage("pets", 2, load_pets),
     Stage("text", 1, load_text),
 ]

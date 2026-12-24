@@ -41,7 +41,7 @@ Four people, each named from three or four portraits, searched in 145 captioned 
 | | Measured | Target |
 |---|---|---|
 | Pictures returned that are right | 95% | 95% |
-| Captioned pictures found | **64%** | 85%, **not met** |
+| Captioned pictures found | **63%** | 85%, **not met** |
 
 A model seven times larger (AuraFace, Apache-2.0) finds 62% at the same correctness and misses the
 same faces, so it was not adopted. Of the 106 misses, 13 are pictures with no detectable face and

@@ -4,6 +4,10 @@ Find your own pictures by describing them, naming who is in them, showing a simi
 
 It runs entirely on your computer. No account, no fees, and no picture ever leaves it.
 
+![Dragging one person onto another shows the pictures with both of them](demo/picture-search/together.gif)
+
+[Watch the demo](demo/picture-search/picture-search.mp4) (68 seconds, no sound) · [Picture credits](demo/CREDITS.md)
+
 - **Describe:** "a cat on a sofa"
 - **Name:** "me and Sam at the beach", then switch between *all of them*, *any of them* and *only them*
 - **Show:** drop in a picture to find similar ones
@@ -32,7 +36,17 @@ Then open **People & pets**, name the groups you recognize, and add "me" as anot
 - It finds what can be seen, not what you remember about the moment ("the third time we ate pizza").
 
 ## Quality
-Measured on openly licensed test pictures, not on your own: see [search quality](docs/search-quality.md) and [model trial](docs/model-trial.md).
+Measured on 287 openly licensed test pictures, not on your own:
+
+| | |
+|---|---|
+| Right picture in the top 5 for a description | 97% of 36 fresh descriptions |
+| "No good match" when it is not there | 83% of 12 fresh questions |
+| Pictures shown for a person that really show that person | 95% |
+| A person's pictures that are found | **63%**; the goal was 85%. Small, turned and covered faces are missed |
+| Search time | about 90 ms by words, 0.6 s by picture |
+
+More in [search quality](docs/search-quality.md) and [model trial](docs/model-trial.md).
 
 ## Development
 ```bash

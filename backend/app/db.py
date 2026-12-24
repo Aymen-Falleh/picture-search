@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS stages (
 );
 CREATE TABLE IF NOT EXISTS embeddings (
     photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
-    vector BLOB NOT NULL
+    vector BLOB NOT NULL,
+    changed INTEGER NOT NULL DEFAULT (unixepoch('subsec') * 1000)
 );
 """
 

@@ -16,9 +16,14 @@ def photo(photo_id: int) -> dict:
             "SELECT id, path, width, height, taken_at FROM photos WHERE id = ? AND missing = 0",
             (photo_id,),
         ).fetchone()
-    if row is None:
-        raise HTTPException(404, "Picture not found")
-    return dict(row)
+        if row is None:
+            raise HTTPException(404, "Picture not found")
+        found = db.execute(
+            "SELECT id, kind, x, y, w, h, subject_id, confirmed, similarity "
+            "FROM sightings WHERE photo_id = ? ORDER BY x",
+            (photo_id,),
+        ).fetchall()
+    return {**dict(row), "sightings": [dict(s) for s in found]}
 
 
 @router.get("/{photo_id}/image")

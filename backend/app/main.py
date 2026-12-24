@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import index, photos, search
+from app.api import index, photos, search, subjects
 from app.config import get_settings
 from app.db import init_db
 from app.indexing.stages import build_indexer
@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(index.router)
     app.include_router(photos.router)
     app.include_router(search.router)
+    app.include_router(subjects.router)
     if settings.static_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="web")
     return app

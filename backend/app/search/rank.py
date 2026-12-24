@@ -19,6 +19,8 @@ class Scale:
 
 TEXT = Scale(floor=0.10, strong=0.75, maybe=0.60)
 IMAGE = Scale(floor=0.20, strong=0.70, maybe=0.50)
+# People fill the picture, so the place or action around them scores lower.
+WITH_PEOPLE = Scale(floor=0.06, strong=0.75, maybe=0.60)
 SMALL_LIBRARY = 20  # with fewer pictures the typical score is not reliable
 
 
@@ -38,11 +40,13 @@ def closest(ids: np.ndarray, value: np.ndarray, count: int = 6) -> list[int]:
     return [int(ids[i]) for i in np.argsort(-value)[:count]]
 
 
-def pick(ids: np.ndarray, value: np.ndarray, scale: Scale, limit: int) -> list[Hit]:
+def pick(
+    ids: np.ndarray, value: np.ndarray, scale: Scale, limit: int, small_library: bool = True
+) -> list[Hit]:
     if not len(ids):
         return []
     best = float(value.max())
-    if best < scale.floor and len(ids) >= SMALL_LIBRARY:
+    if best < scale.floor and not (small_library and len(ids) < SMALL_LIBRARY):
         return []
     best = max(best, 1e-6)
     order = np.argsort(-value)[:limit]

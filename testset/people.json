@@ -1,5 +1,5 @@
 {
- "about": "Who is in each crew picture, from the categories Commons editors gave it (not from face matching).",
+ "about": "Who is in each crew picture, from the Commons category, title or caption naming that person (not from face matching).",
  "pictures": {
   "2ad12bd581.jpg": [
    "Christina Koch",
@@ -22,9 +22,9 @@
    "Reid Wiseman"
   ],
   "68c3f67f3d.jpg": [
-   "Christina Koch",
    "Jeremy Hansen",
    "Victor Glover",
+   "Christina Koch",
    "Reid Wiseman"
   ],
   "c5ffd44810.jpg": [
@@ -70,7 +70,6 @@
   "a7661edd90.jpg": [
    "Christina Koch",
    "Jeremy Hansen",
-   "Victor Glover",
    "Reid Wiseman"
   ],
   "8db2ff1871.jpg": [
@@ -92,22 +91,21 @@
    "Reid Wiseman"
   ],
   "9cc30ec5fb.jpg": [
-   "Christina Koch",
    "Jeremy Hansen",
+   "Christina Koch",
    "Victor Glover",
    "Reid Wiseman"
   ],
   "2c1748efb5.jpg": [
-   "Christina Koch",
    "Jeremy Hansen",
    "Victor Glover",
    "Reid Wiseman"
   ],
   "8b98ff90ef.jpg": [
    "Christina Koch",
+   "Reid Wiseman",
    "Jeremy Hansen",
-   "Victor Glover",
-   "Reid Wiseman"
+   "Victor Glover"
   ],
   "4df90e5f73.jpg": [
    "Christina Koch",
@@ -122,8 +120,8 @@
    "Reid Wiseman"
   ],
   "c7e0e047dd.jpg": [
-   "Christina Koch",
    "Jeremy Hansen",
+   "Christina Koch",
    "Victor Glover",
    "Reid Wiseman"
   ],
@@ -155,7 +153,10 @@
    "Christina Koch"
   ],
   "9a096906f2.jpg": [
-   "Christina Koch"
+   "Christina Koch",
+   "Jeremy Hansen",
+   "Victor Glover",
+   "Reid Wiseman"
   ],
   "4446e0b04b.jpg": [
    "Christina Koch",
@@ -181,14 +182,14 @@
   "441ef19671.jpg": [
    "Christina Koch",
    "Jeremy Hansen",
-   "Victor Glover",
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Victor Glover"
   ],
   "439dacbd3a.jpg": [
-   "Christina Koch",
    "Jeremy Hansen",
-   "Victor Glover",
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Christina Koch",
+   "Victor Glover"
   ],
   "8e27322041.jpg": [
    "Christina Koch",
@@ -209,7 +210,10 @@
    "Reid Wiseman"
   ],
   "3a6f1e0f3b.jpg": [
-   "Jeremy Hansen"
+   "Jeremy Hansen",
+   "Christina Koch",
+   "Victor Glover",
+   "Reid Wiseman"
   ],
   "504ec2e47f.jpg": [
    "Christina Koch",
@@ -237,12 +241,14 @@
   ],
   "03033ace5e.jpg": [
    "Jeremy Hansen",
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Victor Glover"
   ],
   "10313f5058.jpg": [
    "Christina Koch",
    "Jeremy Hansen",
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Victor Glover"
   ],
   "20257d33d5.jpg": [
    "Jeremy Hansen"
@@ -314,11 +320,16 @@
    "Reid Wiseman"
   ],
   "bcef078279.jpg": [
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Christina Koch",
+   "Jeremy Hansen",
+   "Victor Glover"
   ],
   "65f884e7a2.jpg": [
    "Jeremy Hansen",
-   "Reid Wiseman"
+   "Reid Wiseman",
+   "Christina Koch",
+   "Victor Glover"
   ],
   "a1b4fc1f47.jpg": [
    "Jeremy Hansen",
@@ -329,7 +340,10 @@
    "Reid Wiseman"
   ],
   "f12d8c73a9.jpg": [
-   "Jeremy Hansen"
+   "Jeremy Hansen",
+   "Christina Koch",
+   "Victor Glover",
+   "Reid Wiseman"
   ],
   "00f9430e7c.jpg": [
    "Christina Koch",
@@ -367,9 +381,16 @@
    "Victor Glover"
   ],
   "5a4ecc2f25.jpg": [
-   "Victor Glover"
+   "Victor Glover",
+   "Jeremy Hansen",
+   "Reid Wiseman"
   ],
-  "23c5827f15.jpg": [],
+  "23c5827f15.jpg": [
+   "Christina Koch",
+   "Jeremy Hansen",
+   "Victor Glover",
+   "Reid Wiseman"
+  ],
   "26541f7ab2.jpg": [
    "Christina Koch",
    "Jeremy Hansen",
@@ -377,9 +398,9 @@
    "Reid Wiseman"
   ],
   "36d394d2f3.jpg": [
+   "Victor Glover",
    "Christina Koch",
    "Jeremy Hansen",
-   "Victor Glover",
    "Reid Wiseman"
   ],
   "8e97ad16f8.jpg": [
@@ -442,12 +463,7 @@
   "b66429ed27.jpg": [
    "Victor Glover"
   ],
-  "71a6acf285.jpg": [
-   "Christina Koch",
-   "Jeremy Hansen",
-   "Victor Glover",
-   "Reid Wiseman"
-  ],
+  "71a6acf285.jpg": [],
   "0f0f6f06c4.jpg": [
    "Victor Glover"
   ],

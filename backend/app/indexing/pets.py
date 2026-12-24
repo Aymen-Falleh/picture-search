@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from PIL import Image
 
 from app.model_files import ensure
 
@@ -17,6 +18,15 @@ class Pet:
     kind: str
     box: tuple[float, float, float, float]  # x, y, width, height as fractions of the picture
     score: float
+
+
+def crop(image: Image.Image, box: tuple[float, float, float, float], margin: float = 0.0):
+    x, y, w, h = box
+    left, top = max(0, x - w * margin), max(0, y - h * margin)
+    right, bottom = min(1, x + w * (1 + margin)), min(1, y + h * (1 + margin))
+    a, b = int(left * image.width), int(top * image.height)
+    c, d = round(right * image.width), round(bottom * image.height)
+    return image.crop((a, b, max(c, a + 1), max(d, b + 1)))
 
 
 class PetFinder:

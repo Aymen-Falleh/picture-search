@@ -36,6 +36,7 @@ class Progress:
 class Indexer:
     stages: list[Stage]
     before: Callable[[], object] | None = None
+    after: Callable[[], object] | None = None
     progress: Progress = field(default_factory=Progress)
     _stop: threading.Event = field(default_factory=threading.Event)
     _thread: threading.Thread | None = None
@@ -71,6 +72,8 @@ class Indexer:
             if self._stop.is_set():
                 break
             self._run_stage(stage)
+        if self.after:
+            self.after()
         self.progress.state = "paused" if self._stop.is_set() else "idle"
 
     def _run_stage(self, stage: Stage) -> None:

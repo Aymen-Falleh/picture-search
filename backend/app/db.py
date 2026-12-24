@@ -31,6 +31,38 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector BLOB NOT NULL,
     changed INTEGER NOT NULL DEFAULT (unixepoch('subsec') * 1000)
 );
+CREATE TABLE IF NOT EXISTS subjects (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    kind TEXT NOT NULL CHECK (kind IN ('person', 'cat', 'dog'))
+);
+CREATE TABLE IF NOT EXISTS aliases (    -- other words for a subject, such as "me"
+    alias TEXT PRIMARY KEY COLLATE NOCASE,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS sightings (  -- one face or one animal in one picture
+    id INTEGER PRIMARY KEY,
+    photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('person', 'cat', 'dog')),
+    x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,
+    score REAL NOT NULL,
+    vector BLOB NOT NULL,
+    subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+    confirmed INTEGER NOT NULL DEFAULT 0, -- 1: said by the user, 0: worked out by the app
+    similarity REAL
+);
+CREATE INDEX IF NOT EXISTS sightings_photo ON sightings(photo_id);
+CREATE INDEX IF NOT EXISTS sightings_subject ON sightings(subject_id);
+CREATE TABLE IF NOT EXISTS rejections ( -- "this is not them"
+    sighting_id INTEGER NOT NULL REFERENCES sightings(id) ON DELETE CASCADE,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    PRIMARY KEY (sighting_id, subject_id)
+);
+CREATE TABLE IF NOT EXISTS examples (   -- vectors from pictures given as examples, not the pictures
+    id INTEGER PRIMARY KEY,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    vector BLOB NOT NULL
+);
 """
 
 

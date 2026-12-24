@@ -1,23 +1,25 @@
-import io
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-import app.indexing.thumbs  # noqa: F401  (HEIC support and picture size limit)
+from app.api.uploads import read_picture
 
 router = APIRouter(prefix="/api", tags=["search"])
-MAX_UPLOAD = 40 * 1024 * 1024
 
 
 class Query(BaseModel):
-    text: str = Field(min_length=1, max_length=300)
+    text: str = Field(default="", max_length=300)
+    # Left out: names are read from the text. Given (even empty): used exactly as they are.
+    subjects: list[int] | None = Field(default=None, max_length=20)
+    mode: Literal["together", "any", "only"] = "together"
 
 
 @router.post("/search")
 def by_words(query: Query, request: Request) -> dict:
-    return request.app.state.search.search(text=query.text)
+    if not query.text.strip() and not query.subjects:
+        raise HTTPException(422, "Type something or choose someone")
+    return request.app.state.search.ask(query.text, query.subjects, query.mode)
 
 
 @router.post("/search/image")
@@ -27,16 +29,8 @@ def by_example(
     text: Annotated[str, Form(max_length=300)] = "",
 ) -> dict:
     """The example picture is only used for this search. It is not saved."""
-    data = file.file.read(MAX_UPLOAD + 1)
-    if len(data) > MAX_UPLOAD:
-        raise HTTPException(413, "That picture is too large (the limit is 40 MB)")
-    try:
-        with Image.open(io.BytesIO(data)) as im:
-            image = ImageOps.exif_transpose(im).convert("RGB")
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as e:
-        raise HTTPException(415, "That file could not be read as a picture") from e
     service = request.app.state.search
-    return service.search(text=text, example=service.models.image(image))
+    return service.search(text=text, example=service.models.image(read_picture(file)))
 
 
 @router.get("/photos/{photo_id}/similar")

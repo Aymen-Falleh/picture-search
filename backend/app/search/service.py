@@ -7,8 +7,9 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image
 
-from app.search import rank
+from app.search import rank, who
 from app.search.library import Library
+from app.search.parser import Parsed, parse
 
 
 class Models:
@@ -32,11 +33,39 @@ class Models:
         with self._lock:
             return ImageEmbedder()(image)
 
+    def example(self, image: Image.Image, kind: str) -> np.ndarray | None:
+        """The largest face or animal of that kind in the picture."""
+        from app.indexing.embed import ImageEmbedder
+        from app.indexing.faces import FaceReader
+        from app.indexing.pets import PetFinder, crop
+
+        image.thumbnail((1600, 1600))
+        pixels = np.asarray(image)
+        with self._lock:
+            if kind == "person":
+                found = FaceReader()(pixels)
+            else:
+                found = [p for p in PetFinder()(pixels) if p.kind == kind]
+            if not found:
+                return None
+            best = max(found, key=lambda f: f.box[2] * f.box[3])
+            return best.vector if kind == "person" else ImageEmbedder()(crop(image, best.box))
+
 
 class SearchService:
     def __init__(self, models: Models | None = None):
         self.models = models or Models()
         self.library = Library()
+
+    def ask(self, sentence: str, subjects: list[int] | None = None, mode: str = "together"):
+        """Names filter the pictures; the rest of the sentence ranks what remains."""
+        if subjects is None:
+            asked = parse(sentence, who.names())
+        else:
+            asked = Parsed(" ".join(sentence.split()), subjects, mode)
+        among = who.photos_with(asked.subjects, asked.mode) if asked.subjects else None
+        found = self.search(asked.text, among=among)
+        return {**found, "subjects": asked.subjects, "mode": asked.mode}
 
     def search(
         self,
@@ -44,6 +73,7 @@ class SearchService:
         example: np.ndarray | None = None,
         exclude: int | None = None,
         limit: int = 60,
+        among: list[int] | None = None,
     ) -> dict:
         start = time.perf_counter()
         vectors = self.library.vectors()
@@ -52,8 +82,13 @@ class SearchService:
         closest: list[int] = []
         if len(vectors.ids) and (text or example is not None):
             ids, value, scale = self._values(vectors, text, example, exclude)
-            hits = rank.pick(ids, value, scale, limit)
+            if among is not None:
+                keep = np.isin(ids, among)
+                ids, value, scale = ids[keep], value[keep], rank.WITH_PEOPLE
+            hits = rank.pick(ids, value, scale, limit, small_library=among is None)
             closest = [] if hits else rank.closest(ids, value)
+        elif among:
+            hits = [rank.Hit(i, 1.0, True) for i in among]
         return {
             "query": text,
             "searched": len(vectors.ids),

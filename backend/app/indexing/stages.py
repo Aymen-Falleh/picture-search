@@ -34,8 +34,65 @@ def load_embed():
     return work
 
 
-STAGES = [Stage("copies", 1, load_copies), Stage("embed", 1, load_embed)]
+def save_sightings(photo_id: int, kinds: tuple[str, ...], found: list[tuple]):
+    def save(db):
+        marks = ",".join("?" * len(kinds))
+        db.execute(
+            f"DELETE FROM sightings WHERE photo_id=? AND kind IN ({marks})", (photo_id, *kinds)
+        )
+        db.executemany(
+            "INSERT INTO sightings (photo_id, kind, x, y, w, h, score, vector) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [(photo_id, kind, *box, score, v.tobytes()) for kind, box, score, v in found],
+        )
+
+    return save
+
+
+def load_faces():
+    import numpy as np
+
+    from app.indexing.faces import FaceReader
+    from app.indexing.thumbs import open_copy
+
+    reader = FaceReader()
+
+    def work(photo):
+        faces = reader(np.asarray(open_copy(photo["id"])))
+        found = [("person", f.box, f.score, f.vector) for f in faces]
+        return save_sightings(photo["id"], ("person",), found)
+
+    return work
+
+
+def load_pets():
+    import numpy as np
+
+    from app.indexing.embed import ImageEmbedder
+    from app.indexing.pets import PetFinder, crop
+    from app.indexing.thumbs import open_copy
+
+    finder, embed = PetFinder(), ImageEmbedder()
+
+    def work(photo):
+        image = open_copy(photo["id"])
+        found = [
+            (p.kind, p.box, p.score, embed(crop(image, p.box))) for p in finder(np.asarray(image))
+        ]
+        return save_sightings(photo["id"], ("cat", "dog"), found)
+
+    return work
+
+
+STAGES = [
+    Stage("copies", 1, load_copies),
+    Stage("embed", 1, load_embed),
+    Stage("faces", 1, load_faces),
+    Stage("pets", 1, load_pets),
+]
 
 
 def build_indexer() -> Indexer:
-    return Indexer(STAGES, before=scan)
+    from app.people import assign
+
+    return Indexer(STAGES, before=scan, after=assign)

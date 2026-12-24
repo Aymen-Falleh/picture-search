@@ -21,3 +21,4 @@ dist/
 # browser test artifacts
 .playwright-mcp/
 .DS_Store
+.impeccable/review/

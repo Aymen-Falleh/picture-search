@@ -1,0 +1,49 @@
+# Picture search
+
+Find your own pictures by describing them, naming who is in them, showing a similar one, or typing words printed in them.
+
+It runs entirely on your computer. No account, no fees, and no picture ever leaves it.
+
+- **Describe:** "a cat on a sofa"
+- **Name:** "me and Sam at the beach", then switch between *all of them*, *any of them* and *only them*
+- **Show:** drop in a picture to find similar ones
+- **Read:** "population of Qatar" finds the chart that says so; use quotes for exact words
+
+## Start
+You need Docker and about 2 GB of free memory.
+
+```bash
+cp .env.example .env      # set PHOTOS_DIR to your pictures folder
+mkdir -p data
+docker compose up -d --build
+```
+
+Open http://127.0.0.1:8000, go to **Library** and choose **Start**. The first start downloads the models. You can search while the work goes on, and stop at any time: it continues where it left off.
+
+Then open **People & pets**, name the groups you recognize, and add "me" as another word for yourself.
+
+## Good to know
+- Your pictures folder is read-only for the app. Everything it creates is in `data/`; delete that folder to start over.
+- `data/` holds small copies of your pictures and descriptions of faces. Treat it as privately as the pictures.
+- Searches are in English.
+- Two very similar pets can be confused. Open the picture and choose "Not …" to correct it.
+- It finds what can be seen, not what you remember about the moment ("the third time we ate pizza").
+
+## Quality
+Measured on openly licensed test pictures, not on your own: see [search quality](docs/search-quality.md) and [model trial](docs/model-trial.md).
+
+## Development
+```bash
+cd backend && uv sync && uv run uvicorn app.main:app --port 8000
+cd frontend && npm ci && npm run dev
+```
+
+| Check | Command |
+|---|---|
+| Backend tests | `cd backend && uv run pytest` |
+| Test pictures | `python testset/collect.py fetch` |
+| Search quality | `cd backend && uv run python -m eval.run_search` |
+| Stop and resume, offline | `backend/eval/docker_check.sh` |
+| Whole journey in Chrome | `cd frontend && node e2e/journey.mjs` |
+
+[How it works](docs/architecture.md)

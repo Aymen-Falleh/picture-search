@@ -109,7 +109,7 @@ class SearchService:
             if among is not None:
                 keep = np.isin(ids, among)
                 ids, value, scale = ids[keep], value[keep], rank.WITH_PEOPLE
-            hits = rank.pick(ids, value, scale, limit, small_library=among is None)
+            hits = rank.pick(ids, value, scale, limit, small_library=example is not None)
             hits = rank.add_printed(hits, printed, allowed, limit)
             closest = [] if hits else rank.closest(ids, value)
         elif among:
@@ -129,7 +129,7 @@ class SearchService:
     def _values(self, vectors, text, example, exclude) -> tuple:
         ids, total, scale = vectors.ids, None, rank.TEXT
         if text:
-            total = rank.stand_out(vectors.matrix @ self.models.text(text))
+            total = rank.fits(vectors.matrix @ self.models.text(text))
         if example is not None:
             near = rank.stand_out(vectors.matrix @ example)
             if total is None:

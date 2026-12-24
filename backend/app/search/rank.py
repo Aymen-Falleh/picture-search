@@ -1,8 +1,8 @@
 """Turns similarities into results, and says so when nothing fits.
 
-A raw similarity means little by itself: "a violin" scores like a weak true match when there
-are guitars. How far a picture stands out from the library's typical score separates the two
-(measured in docs/search-quality.md).
+Neither number is enough alone. The raw similarity of "a violin" looks like a weak match when there
+are guitars. How far a picture stands out from the typical one punishes short words, and things that
+are common in the library. A blend of both separates best (measured in docs/search-quality.md).
 """
 
 from dataclasses import dataclass, replace
@@ -17,11 +17,11 @@ class Scale:
     maybe: float  # share that is still worth showing below
 
 
-TEXT = Scale(floor=0.10, strong=0.75, maybe=0.60)
+TEXT = Scale(floor=0.072, strong=0.72, maybe=0.60)
 IMAGE = Scale(floor=0.20, strong=0.70, maybe=0.50)
 # People fill the picture, so the place or action around them scores lower.
-WITH_PEOPLE = Scale(floor=0.06, strong=0.75, maybe=0.60)
-SMALL_LIBRARY = 20  # with fewer pictures the typical score is not reliable
+WITH_PEOPLE = Scale(floor=0.043, strong=0.72, maybe=0.60)
+SMALL_LIBRARY = 20  # with fewer pictures nothing can stand out reliably
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,11 @@ class Hit:
 
 def stand_out(similarity: np.ndarray, typical: np.ndarray | None = None) -> np.ndarray:
     return similarity - np.median(similarity if typical is None else typical)
+
+
+def fits(similarity: np.ndarray) -> np.ndarray:
+    """How well each picture fits a sentence."""
+    return similarity - 0.35 * np.median(similarity)
 
 
 def closest(ids: np.ndarray, value: np.ndarray, count: int = 6) -> list[int]:

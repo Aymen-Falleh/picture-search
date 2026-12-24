@@ -144,3 +144,13 @@ def test_a_cat_is_not_a_person(client, family):
     assert client.post(f"/api/sightings/{cat}/assign", json=bad).status_code == 422
     client.post("/api/subjects", json={"name": "Miso", "kind": "cat", "sightings": [cat]})
     assert found(client, "my cat") == found(client, "Miso") == [7]
+
+
+def test_a_doubtful_detection_is_not_used_as_an_example():
+    from app.indexing.faces import Face
+    from app.search.service import clearest
+
+    patch = Face((0, 0, 0.5, 0.5), 0.62, face("bob", 1))
+    real = Face((0, 0, 0.4, 0.4), 0.94, face("ann", 1))
+    assert clearest([patch, real]) is real
+    assert clearest([patch]) is None

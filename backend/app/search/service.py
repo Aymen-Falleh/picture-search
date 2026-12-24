@@ -34,7 +34,7 @@ class Models:
             return ImageEmbedder()(image)
 
     def example(self, image: Image.Image, kind: str) -> np.ndarray | None:
-        """The largest face or animal of that kind in the picture."""
+        """The vector of the main face or animal of that kind in the picture."""
         from app.indexing.embed import ImageEmbedder
         from app.indexing.faces import FaceReader
         from app.indexing.pets import PetFinder, crop
@@ -46,10 +46,16 @@ class Models:
                 found = FaceReader()(pixels)
             else:
                 found = [p for p in PetFinder()(pixels) if p.kind == kind]
-            if not found:
+            best = clearest(found)
+            if best is None:
                 return None
-            best = max(found, key=lambda f: f.box[2] * f.box[3])
             return best.vector if kind == "person" else ImageEmbedder()(crop(image, best.box))
+
+
+def clearest(found: list):
+    """The largest one the detector is sure about: a patch of clothing can look like a face."""
+    sure = [f for f in found if f.score >= 0.8]
+    return max(sure, key=lambda f: f.box[2] * f.box[3], default=None)
 
 
 class SearchService:

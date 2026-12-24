@@ -22,6 +22,7 @@ const loadDrag = () => import("./ui/drag").then((d) => d.default);
 const NOBODY: number[] = [];
 const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
 const ENDING: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+const inQuotes = (text: string) => (/["“”]/.test(text) ? text : `“${text}”`);
 const ordinal = (n: number) => `${n}${ENDING[ORDINAL.select(n)]}`;
 
 export function App() {
@@ -107,7 +108,7 @@ export function App() {
   const [joiner, before] = JOIN[usedMode];
   const asked = [
     lit.length ? before + names(lit, subjects, joiner) : "",
-    rest && `“${rest}”`,
+    rest && inQuotes(rest),
     example && "your example picture",
     like !== null && "pictures like this one",
   ]
@@ -122,7 +123,8 @@ export function App() {
     [aimed, lit, subjects],
   );
   const rank = found?.results.findIndex((r) => r.id === route.photo) ?? -1;
-  const goal = rest ? `“${rest}”` : example ? "your example picture" : like !== null ? "the picture you started from" : "";
+  const printedOnly = /^["“][^"“”]+["”]$/.test(rest); // then the printed words are the reason
+  const goal = printedOnly ? "" : rest ? inQuotes(rest) : example ? "your example picture" : like !== null ? "the picture you started from" : "";
   const reason =
     rank < 0 || !goal
       ? ""

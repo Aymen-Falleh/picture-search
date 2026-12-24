@@ -164,6 +164,7 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(900);
   check("dragging one gel onto another asks for both", (await pressed.count()) === 2, page.url());
+  await page.locator('[data-gel][aria-pressed="true"]').first().click(); // one name has more pictures
   await page.getByRole("button", { name: /^See all/ }).click();
   check("one search can be seen in the grid", (await page.locator("canvas").count()) === 0);
   await page.getByRole("button", { name: "Clear the search" }).click();

@@ -178,8 +178,8 @@ export function PhotoView(props: Props) {
               {photo.text && (
                 <section>
                   <h2 className="mb-2 text-2xl">Text in the picture</h2>
-                  <p className="max-h-48 overflow-y-auto whitespace-pre-line" tabIndex={0}>
-                    {photo.text}
+                  <p className="max-h-48 overflow-y-auto break-words" tabIndex={0}>
+                    {photo.text.split("\n").join(" · ")}
                   </p>
                 </section>
               )}

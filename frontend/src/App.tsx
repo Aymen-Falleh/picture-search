@@ -117,8 +117,8 @@ export function App() {
 
   const working = status?.state === "running";
   const flat = !deep || (found !== null && gridFor === found);
-  // Until the first pictures are understood there is nothing to arrange in space.
-  const stage = view === "pictures" && !flat && Boolean(photos?.length) && (status?.ready ?? 1) > 0;
+  // The space needs some pictures it can arrange; until then the grid shows them all.
+  const stage = view === "pictures" && !flat && Boolean(photos?.length) && (!status || status.ready >= Math.min(25, status.photos));
   const lights = useMemo(
     () => (aimed ?? lit).flatMap((id) => subjects.find((s) => s.id === id) ?? []),
     [aimed, lit, subjects],
@@ -175,7 +175,7 @@ export function App() {
             </span>
           ) : null}
         </p>
-        {view === "pictures" && able && (
+        {view === "pictures" && able && Boolean(photos?.length) && (
           <button
             type="button"
             className="link min-h-11 whitespace-nowrap max-sm:ml-auto"

@@ -3,6 +3,11 @@
     python testset/collect.py plan      # search Commons, write testset/manifest.json
     python testset/collect.py fetch     # download the pictures listed in the manifest
 
+Add "pets" for the separate set of famous cats and dogs with several pictures each, used only
+to measure how well one animal is told from another:
+
+    python testset/collect.py plan pets
+
 Both steps can be stopped and run again: finished groups and files are skipped.
 The manifest (source, author, licence) is committed; the pictures are not.
 """
@@ -54,6 +59,17 @@ GROUPS = {
     "chart": ('deepcat:"Bar charts"', 15),
     "diagram": ("labelled diagram english", 12),
     "sign": ("street sign english text", 10),
+}
+
+PETS = {
+    "cat-larry": ("category:Larry (cat)", 8),
+    "cat-palmerston": ("category:Palmerston (cat)", 8),
+    "cat-socks": ("category:Socks (cat)", 8),
+    "cat-gli": ("category:Gli (cat)", 8),
+    "cat-grumpy": ("category:Grumpy Cat", 8),
+    "dog-bo": ("category:Bo (dog)", 8),
+    "dog-sunny": ("category:Sunny (dog)", 8),
+    "dog-barney": ("category:Barney (dog)", 8),
 }
 
 
@@ -218,6 +234,8 @@ def fetch() -> int:
 
 if __name__ == "__main__":
     steps = {"plan": plan, "fetch": fetch}
-    if len(sys.argv) != 2 or sys.argv[1] not in steps:
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in steps or sys.argv[2:] not in ([], ["pets"]):
         sys.exit(__doc__)
+    if sys.argv[2:]:
+        GROUPS, MANIFEST, IMAGES = PETS, HERE / "manifest-pets.json", HERE / "images-pets"
     sys.exit(steps[sys.argv[1]]())

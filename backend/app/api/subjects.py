@@ -74,7 +74,8 @@ def _set_words(db: sqlite3.Connection, subject_id: int, name: str, aliases: list
 def _confirm(db: sqlite3.Connection, subject: sqlite3.Row, sightings: list[int]) -> None:
     for sighting in sightings:
         done = db.execute(
-            "UPDATE sightings SET subject_id=?, confirmed=1, similarity=NULL WHERE id=? AND kind=?",
+            "UPDATE sightings SET subject_id=?, confirmed=1, similarity=NULL "
+            "WHERE id=? AND kind=? AND dismissed=0",
             (subject["id"], sighting, subject["kind"]),
         )
         if not done.rowcount:
@@ -153,6 +154,11 @@ def merge(subject_id: int, other_id: int) -> dict:
             raise HTTPException(422, "Only two different people, or two pets of a kind, can merge")
         for table in ("sightings", "examples", "aliases"):
             db.execute(f"UPDATE {table} SET subject_id=? WHERE subject_id=?", (a["id"], b["id"]))
+        db.execute(
+            "INSERT OR IGNORE INTO rejections SELECT sighting_id, ? FROM rejections "
+            "WHERE subject_id=?",
+            (a["id"], b["id"]),
+        )
         db.execute("DELETE FROM subjects WHERE id=?", (b["id"],))
         db.execute(
             "DELETE FROM rejections WHERE subject_id=? AND sighting_id IN "
@@ -226,7 +232,13 @@ def set_sighting(sighting_id: int, choice: Assignment) -> dict:
 def dismiss(sighting_id: int) -> None:
     """The user says there is no face or animal here at all."""
     with connect() as db:
-        if not db.execute("DELETE FROM sightings WHERE id=?", (sighting_id,)).rowcount:
+        # The row stays, marked, so the same mistake does not return when pictures are read again.
+        done = db.execute(
+            "UPDATE sightings SET dismissed=1, subject_id=NULL, confirmed=0, similarity=NULL "
+            "WHERE id=? AND dismissed=0",
+            (sighting_id,),
+        )
+        if not done.rowcount:
             raise HTTPException(404, "Face or animal not found")
     assign()
 

@@ -31,7 +31,7 @@ def photo(photo_id: int) -> dict:
             raise HTTPException(404, "Picture not found")
         found = db.execute(
             "SELECT id, kind, x, y, w, h, subject_id, confirmed, similarity "
-            "FROM sightings WHERE photo_id = ? ORDER BY x",
+            "FROM sightings WHERE photo_id = ? AND dismissed = 0 ORDER BY x",
             (photo_id,),
         ).fetchall()
         text = db.execute("SELECT text FROM ocr WHERE rowid = ?", (photo_id,)).fetchone()

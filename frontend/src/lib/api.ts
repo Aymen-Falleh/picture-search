@@ -41,6 +41,7 @@ export type Status = {
   failed: number;
   error: string;
   photos: number;
+  missing: number; // known pictures that are no longer in the folder
   ready: number;
   finished: Record<string, number>; // pictures done, per stage
 };
@@ -117,6 +118,7 @@ export const api = {
   dismiss: (sighting: number) => send<void>("DELETE", `/sightings/${sighting}`),
   startIndex: () => send("POST", "/index/start"),
   pauseIndex: () => send("POST", "/index/pause"),
+  forgetMissing: () => send("DELETE", "/index/missing"),
   failures: () => call<Failure[]>("/index/errors"),
 };
 

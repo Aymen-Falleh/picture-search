@@ -35,16 +35,36 @@ def load_embed():
 
 
 def save_sightings(photo_id: int, kinds: tuple[str, ...], found: list[tuple]):
+    from app.people import same_sighting
+
     def save(db):
+        """Updates faces and animals seen before, so names, "not them" and dismissals stay."""
         marks = ",".join("?" * len(kinds))
-        db.execute(
-            f"DELETE FROM sightings WHERE photo_id=? AND kind IN ({marks})", (photo_id, *kinds)
-        )
-        db.executemany(
-            "INSERT INTO sightings (photo_id, kind, x, y, w, h, score, vector) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [(photo_id, kind, *box, score, v.tobytes()) for kind, box, score, v in found],
-        )
+        old = db.execute(
+            f"SELECT * FROM sightings WHERE photo_id=? AND kind IN ({marks})", (photo_id, *kinds)
+        ).fetchall()
+        for kind, box, score, vector in found:
+            before = same_sighting(old, kind, box, vector)
+            values = (*box, score, vector.tobytes())
+            if before is None:
+                db.execute(
+                    "INSERT INTO sightings (photo_id, kind, x, y, w, h, score, vector) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (photo_id, kind, *values),
+                )
+                continue
+            old.remove(before)
+            db.execute(
+                "UPDATE sightings SET kind=?, x=?, y=?, w=?, h=?, score=?, vector=? WHERE id=?",
+                (before["kind"] if before["confirmed"] else kind, *values, before["id"]),
+            )
+        for row in old:
+            if row["confirmed"]:  # no longer found here, but still a good example
+                db.execute(
+                    "INSERT INTO examples (subject_id, vector) VALUES (?, ?)",
+                    (row["subject_id"], row["vector"]),
+                )
+            db.execute("DELETE FROM sightings WHERE id=?", (row["id"],))
 
     return save
 

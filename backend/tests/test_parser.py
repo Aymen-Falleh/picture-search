@@ -26,6 +26,10 @@ NAMES = {
         ("Miso sleeping", "sleeping", [4], "together"),
         ("a sunset with Sam", "sunset", [2], "together"),
         ("some samples", "some samples", [], "together"),
+        ("Only Sam", "", [2], "only"),
+        ("me and my cat", "", [1, 4, 5], "together"),
+        ('"Sam\'s Pizza"', '"Sam\'s Pizza"', [], "together"),
+        ('menu "call me maybe" with Sam', 'menu "call me maybe"', [2], "together"),
     ],
 )
 def test_names_are_separated_from_the_description(sentence, text, subjects, mode):

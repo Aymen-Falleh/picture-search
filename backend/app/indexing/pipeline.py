@@ -12,6 +12,9 @@ from dataclasses import dataclass, field
 
 from app.db import connect
 
+STOPPED = "The app stopped while reading this picture"
+STOPPED_AGAIN = "The app stopped twice while reading this picture, so it is left out"
+
 Work = Callable[[sqlite3.Row], Callable[[sqlite3.Connection], None]]
 
 
@@ -30,6 +33,7 @@ class Progress:
     total: int = 0
     failed: int = 0
     error: str = ""
+    unreadable: list[str] = field(default_factory=list)  # files the folder scan could not use
 
 
 @dataclass
@@ -66,8 +70,14 @@ class Indexer:
 
     def run(self) -> None:
         self.progress.state = "running"
+        with connect() as db:  # the cause of a failure may be gone, so each start tries again
+            db.execute(
+                "DELETE FROM stages WHERE error IS NOT NULL AND error NOT IN (?, ?)",
+                (STOPPED, STOPPED_AGAIN),
+            )
         if self.before:
-            self.before()
+            found = self.before()
+            self.progress.unreadable = list(getattr(found, "unreadable", []))
         for stage in self.stages:
             if self._stop.is_set():
                 break
@@ -76,13 +86,33 @@ class Indexer:
             self.after()
         self.progress.state = "paused" if self._stop.is_set() else "idle"
 
+    def _mark(self, photo, stage: Stage, error: str | None, save=None) -> None:
+        with connect() as db:
+            if save:
+                save(db)
+            db.execute(
+                "INSERT OR REPLACE INTO stages (photo_id, stage, version, error) "
+                "VALUES (?, ?, ?, ?)",
+                (photo["id"], stage.name, stage.version, error),
+            )
+
     def _run_stage(self, stage: Stage) -> None:
         with connect() as db:
             todo = db.execute(
-                """SELECT p.* FROM photos p
-                   LEFT JOIN stages s ON s.photo_id = p.id AND s.stage = ? AND s.version = ?
-                   WHERE p.missing = 0 AND s.photo_id IS NULL ORDER BY p.id""",
-                (stage.name, stage.version),
+                """SELECT p.*, s.error AS stopped FROM photos p
+                   LEFT JOIN stages s ON s.photo_id = p.id AND s.stage = :stage
+                     AND s.version = :version
+                   LEFT JOIN stages f ON f.photo_id = p.id AND f.stage = :first
+                     AND f.stage != :stage
+                   WHERE p.missing = 0 AND f.error IS NULL
+                     AND (s.photo_id IS NULL OR s.error = :stopped)
+                   ORDER BY s.error IS NOT NULL, p.id""",
+                {
+                    "stage": stage.name,
+                    "version": stage.version,
+                    "first": self.stages[0].name,  # the others work on what it makes
+                    "stopped": STOPPED,
+                },
             ).fetchall()
         p = self.progress
         p.stage, p.done, p.total = stage.name, 0, len(todo)
@@ -92,20 +122,16 @@ class Indexer:
         for photo in todo:
             if self._stop.is_set():
                 break
+            # Marked before the work: if this picture brings the app down, it goes last next
+            # time, and after a second time it is left alone.
+            self._mark(photo, stage, STOPPED_AGAIN if photo["stopped"] else STOPPED)
             save, error = None, None
             try:
                 save = work(photo)
             except Exception as e:  # noqa: BLE001 - one bad file must not stop the rest
                 error = f"{type(e).__name__}: {e}"[:300]
                 p.failed += 1
-            with connect() as db:
-                if save:
-                    save(db)
-                db.execute(
-                    "INSERT OR REPLACE INTO stages (photo_id, stage, version, error) "
-                    "VALUES (?, ?, ?, ?)",
-                    (photo["id"], stage.name, stage.version, error),
-                )
+            self._mark(photo, stage, error, save)
             p.done += 1
         del work
         gc.collect()

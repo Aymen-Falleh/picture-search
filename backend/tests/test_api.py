@@ -12,7 +12,7 @@ from app.main import create_app
 def client(library):
     app = create_app()
     app.state.indexer = Indexer([Stage("copies", 1, load_copies)], before=scan)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:
         c.library = library
         yield c
 

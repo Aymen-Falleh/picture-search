@@ -39,7 +39,7 @@ class FakeModels:
 def client(library):
     app = create_app()
     app.state.search = SearchService(FakeModels())
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:
         for i in range(1, 41):
             add(i, about(0, i + 10) if i <= 3 else about(1, i + 10) if i <= 8 else axis(i + 10))
         yield c
@@ -88,7 +88,7 @@ def test_example_picture_and_similar(client):
 def test_empty_library_and_empty_text(library):
     app = create_app()
     app.state.search = SearchService(FakeModels())
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:
         assert ids(c.post("/api/search", json={"text": "cat"})) == []
         assert c.post("/api/search", json={"text": ""}).status_code == 422
 

@@ -25,7 +25,7 @@ class FakeModels:
 def client(library):
     app = create_app()
     app.state.search = SearchService(FakeModels())
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:
         yield c
 
 
@@ -179,3 +179,45 @@ def test_a_wrong_detection_can_be_dismissed(client, family):
     left = client.get("/api/photos/4").json()["sightings"]
     assert seen[0]["id"] not in {s["id"] for s in left} and len(left) == len(seen) - 1
     assert client.delete(f"/api/sightings/{seen[0]['id']}").status_code == 404
+
+
+def test_names_in_the_words_join_the_chosen_ones(client, family):
+    ann, bob = family
+    more = client.post("/api/search", json={"text": "bob", "subjects": [ann]}).json()
+    assert sorted(more["subjects"]) == sorted([ann, bob])
+    assert sorted(r["id"] for r in more["results"]) == [2, 4]
+
+
+def test_any_of_several_cats_counts_as_my_cat(client, family):
+    for i, name in ((10, "Miso"), (11, "Tofu")):
+        cat = photo(i, "ann", "cat")[1]
+        with connect() as db:  # two cats that look nothing alike
+            db.execute(
+                "UPDATE sightings SET vector=? WHERE id=?", (face("other", i).tobytes(), cat)
+            )
+        client.post("/api/subjects", json={"name": name, "kind": "cat", "sightings": [cat]})
+    client.patch(f"/api/subjects/{family[0]}", json={"aliases": ["me"]})
+    assert set(found(client, "me and my cat")) >= {10, 11}
+    assert 1 not in found(client, "me and my cat")
+
+
+def test_merging_keeps_what_was_refused(client, family):
+    ann, bob = family
+    stranger = next(
+        s for s in client.get("/api/photos/5").json()["sightings"] if s["kind"] == "person"
+    )
+    with connect() as db:
+        db.execute("INSERT INTO rejections VALUES (?, ?)", (stranger["id"], bob))
+    client.post(f"/api/subjects/{ann}/merge/{bob}")
+    with connect() as db:
+        assert db.execute("SELECT subject_id FROM rejections").fetchone()[0] == ann
+
+
+def test_other_sites_are_refused(client):
+    refused = {"Origin": "https://evil.example"}
+    assert client.post("/api/index/pause", headers=refused).status_code == 403
+    assert client.get("/api/photos", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert client.get("/api/photos", headers={"Host": "evil.example"}).status_code == 400
+    own = client.get("/api/photos", headers={"Origin": "http://localhost"})
+    assert own.status_code == 200 and "frame-ancestors" in own.headers["content-security-policy"]
+    assert client.get("/redoc").status_code == 404 and client.get("/api/docs").status_code == 404

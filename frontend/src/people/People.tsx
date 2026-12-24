@@ -121,6 +121,11 @@ function Unnamed({ group, subjects, onChanged }: { group: Group; subjects: Subje
 function Named({ subject, subjects, onChanged }: { subject: Subject; subjects: Subject[]; onChanged: () => Promise<unknown> }) {
   const [name, setName] = useState(subject.name);
   const [also, setAlso] = useState(subject.aliases.join(", "));
+  const words = subject.aliases.join(", ");
+  useEffect(() => {
+    setName(subject.name);
+    setAlso(words); // joining two people adds words
+  }, [subject.name, words]);
   const [other, setOther] = useState("");
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -309,8 +314,8 @@ function AddSubject({ onChanged }: { onChanged: () => Promise<unknown> }) {
       if (created !== null) await api.deleteSubject(created).catch(() => {});
       setNote({ text: (e as Error).message, bad: true });
     } finally {
-      await onChanged();
       setBusy(false);
+      await onChanged().catch(() => {}); // the page already says when the app does not answer
     }
   }
 

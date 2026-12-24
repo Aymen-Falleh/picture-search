@@ -15,6 +15,7 @@ export function Library({ status }: { status: Status | null }) {
   const [failures, setFailures] = useState<Failure[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forget, setForget] = useState(false);
   const failed = status?.failed ?? 0;
   const state = status?.state;
 
@@ -103,6 +104,35 @@ export function Library({ status }: { status: Status | null }) {
             );
           })}
         </ol>
+      )}
+
+      {status.missing > 0 && !running && (
+        <section className="mt-12 max-w-3xl">
+          <h2 className="text-3xl">{plural(status.missing, "picture")} no longer in your folder</h2>
+          <p className="mt-1 max-w-[62ch] text-dim">
+            Their small copies, faces and printed words are kept, in case the drive is only unplugged.
+          </p>
+          {forget ? (
+            <p className="mt-3 flex flex-wrap items-center gap-3">
+              Delete what is kept about them?
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => void run(api.forgetMissing).then(() => setForget(false))}
+              >
+                Delete
+              </button>
+              <button type="button" className="btn" onClick={() => setForget(false)}>
+                Keep
+              </button>
+            </p>
+          ) : (
+            <button type="button" className="btn mt-3" onClick={() => setForget(true)}>
+              Forget them
+            </button>
+          )}
+        </section>
       )}
 
       {failures.length > 0 && (

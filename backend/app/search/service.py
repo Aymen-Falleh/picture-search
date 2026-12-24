@@ -64,12 +64,24 @@ class SearchService:
         self.library = Library()
 
     def ask(self, sentence: str, subjects: list[int] | None = None, mode: str = "together"):
-        """Names filter the pictures; the rest of the sentence ranks what remains."""
-        if subjects is None:
-            asked = parse(sentence, who.names())
+        """Names filter the pictures; the rest of the sentence ranks what remains.
+
+        With names already chosen, names in the sentence join them. An empty choice means the
+        sentence holds no names, only words.
+        """
+        if subjects == []:
+            asked = Parsed(" ".join(sentence.split()))
         else:
-            asked = Parsed(" ".join(sentence.split()), subjects, mode)
-        among = who.photos_with(asked.subjects, asked.mode) if asked.subjects else None
+            asked = parse(sentence, who.names())
+            if subjects:
+                more = [i for i in asked.subjects if i not in subjects]
+                asked = Parsed(asked.text, [*subjects, *more], mode)
+        among = None
+        if asked.mode == "together" and any(len(ids) > 1 for ids in asked.named):
+            each = [who.photos_with(ids, "any") for ids in asked.named]
+            among = [p for p in each[0] if all(p in others for others in each[1:])]
+        elif asked.subjects:
+            among = who.photos_with(asked.subjects, asked.mode)
         found = self.search(asked.text, among=among)
         return {**found, "subjects": asked.subjects, "mode": asked.mode}
 

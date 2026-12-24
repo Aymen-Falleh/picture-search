@@ -3,6 +3,7 @@
 import hashlib
 import os
 import shutil
+import threading
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -65,12 +66,21 @@ FILES = {
 }
 
 
+_downloading = {name: threading.Lock() for name in FILES}
+
+
 def ensure(name: str) -> Path:
     """Local path of a model, downloading it the first time. Continues a partial download."""
-    spec = FILES[name]
     target = get_settings().data_dir / "models" / name
-    if target.exists():
-        return target
+    if not target.exists():
+        with _downloading[name]:  # a search and the indexer can want the same model at once
+            if not target.exists():
+                _download(FILES[name], target)
+    return target
+
+
+def _download(spec: ModelFile, target: Path) -> None:
+    name = spec.name
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_name(target.name + ".part")
     url = HF.format(repo=spec.repo, path=spec.path)
@@ -87,6 +97,8 @@ def ensure(name: str) -> Path:
             part.unlink()
         raise
     size = part.stat().st_size
+    if expected and size > expected:
+        part.unlink()
     if expected and size != expected:
         raise OSError(f"{name}: download stopped early ({size} of {expected} bytes), try again")
     with part.open("rb") as f:
@@ -94,4 +106,3 @@ def ensure(name: str) -> Path:
             part.unlink()
             raise OSError(f"{name}: checksum does not match")
     os.replace(part, target)
-    return target

@@ -22,6 +22,7 @@ const EMPTY: Shown = { placed: [], maybe: null };
 
 type Props = {
   photos: Photo[];
+  version: string; // changes when the library has changed enough to arrange it again
   found: Found | null;
   people: Subject[]; // whose lights are on
   still: boolean; // reduced motion
@@ -29,7 +30,7 @@ type Props = {
   onFail: () => void;
 };
 
-export default function Stage({ photos, found, people, still, onOpen, onFail }: Props) {
+export default function Stage({ photos, version, found, people, still, onOpen, onFail }: Props) {
   const [space, setSpace] = useState<SpaceData | null>(null);
   const [{ placed, maybe }, setShown] = useState(EMPTY);
   const names = useMemo(() => new Map(photos.map((p) => [p.id, fileName(p.path)])), [photos]);
@@ -48,15 +49,21 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
   }, []);
   const leaveVisit = useCallback(() => setVisit(null), []);
 
-  // Ask again when pictures were added, but not for every single one while indexing.
-  const wanted = Math.ceil(photos.length / 25);
+  // A sheet can be gone when the library changes between two requests: ask again, a few times.
+  const [retry, setRetry] = useState(0);
+  const waiting = useRef(0);
+  const onStale = useCallback(() => {
+    window.clearTimeout(waiting.current);
+    waiting.current = window.setTimeout(() => setRetry((n) => Math.min(n + 1, 5)), 1500);
+  }, []);
+  useEffect(() => () => window.clearTimeout(waiting.current), []);
   useEffect(() => {
     let current = true;
     api.space().then((s) => current && setSpace(s), () => current && onFail());
     return () => {
       current = false;
     };
-  }, [wanted, onFail]);
+  }, [version, retry, onFail]);
 
   return (
     <div className="fixed inset-0">
@@ -85,6 +92,7 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
             highlight={highlight}
             walk={walk}
             onLeave={leaveVisit}
+            onStale={onStale}
           />
         )}
       </Canvas>
@@ -239,9 +247,10 @@ type InnerProps = {
   highlight: { current: (id: number | null) => void };
   walk: { current: Walk };
   onLeave: () => void;
+  onStale: () => void;
 };
 
-function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highlight, walk, onLeave }: InnerProps) {
+function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highlight, walk, onLeave, onStale }: InnerProps) {
   const { scene, camera, gl, size, invalidate, setDpr } = useThree();
   const view = camera as THREE.PerspectiveCamera;
   const previous = useRef<Scene | null>(null);
@@ -309,7 +318,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
           sheets.current.push({ geometry, index: cells.map((c) => c.index) });
           invalidate();
         },
-        () => {}, // the library changed meanwhile; a new space is already on its way
+        () => current && onStale(),
       );
     }
     return () => {
@@ -322,7 +331,7 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
         mesh.geometry.dispose();
       }
     };
-  }, [world, space, plane, scene, invalidate]);
+  }, [world, space, plane, scene, onStale, invalidate]);
 
   // The lighting cue.
   useLayoutEffect(() => {

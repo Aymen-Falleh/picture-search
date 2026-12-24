@@ -60,7 +60,13 @@ try {
   check("focus returns to the pictures", await page.evaluate(() => Boolean(document.activeElement?.closest(".rows"))), await focus());
   await page.goBack();
   await page.waitForTimeout(400);
-  check("Back leaves the search", !page.url().includes("q="), page.url());
+  check("Back leaves the search", (await page.getByRole("textbox").inputValue()) === "", page.url());
+  await page.goForward();
+  await page.getByRole("heading", { name: /match/ }).waitFor();
+  check("the words stay out of the address", !page.url().includes("cat"), page.url());
+  await page.reload();
+  await page.getByRole("heading", { name: /match/ }).waitFor();
+  check("a reload keeps the search", (await page.getByRole("textbox").inputValue()) !== "");
 
   // names in the sentence, then correcting the reading
   await page.getByRole("textbox").fill("Reid Wiseman and Victor Glover in blue suits");
@@ -75,6 +81,12 @@ try {
   await page.getByLabel("Show pictures with").selectOption("only");
   await page.waitForTimeout(500);
   check("only them", page.url().includes("mode=only"), page.url());
+  const chosen = await page.locator('[data-gel][aria-pressed="true"]').count();
+  await page.getByRole("textbox").fill("in space");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  const kept = await page.locator('[data-gel][aria-pressed="true"]').count();
+  check("new words keep the chosen names", chosen > 0 && chosen === kept, `${chosen} then ${kept}`);
 
   // search by a picture, then nothing found
   const cat = await page.evaluate(async () => {
@@ -84,9 +96,17 @@ try {
     const bytes = new Uint8Array(await (await fetch(`/api/photos/${id}/image`)).arrayBuffer());
     return { id, bytes: [...bytes], count: list.length };
   });
-  await page.locator("input[type=file]").setInputFiles({ name: "example.webp", mimeType: "image/webp", buffer: Buffer.from(cat.bytes) });
-  await page.getByRole("heading", { name: /match/ }).filter({ hasNotText: "No good" }).waitFor({ timeout: 15000 });
+  await Promise.all([
+    page.waitForResponse("**/api/search/image", { timeout: 15000 }),
+    page.locator("input[type=file]").setInputFiles({ name: "example.webp", mimeType: "image/webp", buffer: Buffer.from(cat.bytes) }),
+  ]);
+  await page.waitForTimeout(300);
   check("search by picture finds that picture first", (await page.locator(".rows img").first().getAttribute("src")) === `/api/photos/${cat.id}/image`, await title());
+  await page.goBack();
+  await page.waitForTimeout(700);
+  check("Back from a picture search shows the words again", (await page.getByRole("textbox").inputValue()) === "in space" && (await page.locator("form img[src^=blob]").count()) === 0);
+  await page.goForward();
+  await page.waitForTimeout(900);
   await page.locator("input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await page.waitForTimeout(300);
   check("a file that is no picture is refused", (await page.getByRole("alert").count()) === 1);

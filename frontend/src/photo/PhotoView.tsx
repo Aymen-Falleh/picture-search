@@ -33,10 +33,17 @@ export function PhotoView(props: Props) {
   const [error, setError] = useState("");
   const [pointed, setPointed] = useState<number | null>(null);
 
+  const open = useRef(id);
   const load = useCallback(
-    async (signal?: AbortSignal) => setPhoto(await api.photo(id, signal)),
+    async (signal?: AbortSignal) => {
+      const answer = await api.photo(id, signal);
+      if (open.current === id) setPhoto(answer); // the next picture may be open by now
+    },
     [id],
   );
+  useLayoutEffect(() => {
+    open.current = id;
+  }, [id]);
   useLayoutEffect(() => {
     const shown = dialog.current!;
     shown.showModal();

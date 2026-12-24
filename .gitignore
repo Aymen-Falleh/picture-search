@@ -7,7 +7,18 @@
 /photos/*
 !/photos/.gitkeep
 /testset/images/
-testset/images-pets/
+/testset/images-pets/
+# any other picture, wherever PHOTOS_DIR points; the project's own are listed below
+*.jpg
+*.jpeg
+*.heic
+*.heif
+*.JPG
+*.JPEG
+*.HEIC
+!/demo/**
+*.db
+*.onnx
 # python
 .venv/
 __pycache__/

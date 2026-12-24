@@ -22,7 +22,7 @@ mkdir -p -m 700 data
 docker compose up -d --build
 ```
 
-Open http://127.0.0.1:8000, go to **Library** and choose **Start**. The first start downloads the models. You can search while the work goes on, and stop at any time: it continues where it left off.
+Open http://127.0.0.1:8000, go to **Library** and choose **Start**. The first time, this downloads the models (about 270 MB). You can search while the work goes on, and stop at any time: it continues where it left off.
 
 Then open **People & pets**, name the groups you recognize, and add "me" as another word for yourself.
 
@@ -48,19 +48,20 @@ Measured on 287 openly licensed test pictures, not on your own:
 
 More in [search quality](docs/search-quality.md) and [model trial](docs/model-trial.md).
 
-## Development
-```bash
-cd backend && uv sync && uv run uvicorn app.main:app --port 8000
-cd frontend && npm ci && npm run dev
+## How it works
+```mermaid
+flowchart LR
+    pictures[("Your pictures")] --> read["Read once:<br/>scene, faces, pets, printed words"]
+    read --> data[("Stored on<br/>your computer")]
+    question["Your question"] --> split["Names and words"]
+    split --> compare["Filter by people,<br/>compare the rest"]
+    data --> compare
+    compare --> results["Matches,<br/>or no good match"]
 ```
 
-| Check | Command |
+| Document | Read it to |
 |---|---|
-| Backend tests | `cd backend && uv run pytest` |
-| Test pictures | `python testset/collect.py fetch` |
-| Search quality | `cd backend && uv run python -m eval.run_text` |
-| Stop and resume, offline | `backend/eval/docker_check.sh` |
-| Whole journey in Chrome | `cd frontend && node e2e/journey.mjs` |
-| Accessibility scan | `cd frontend && node e2e/access.mjs` |
-
-[How it works](docs/architecture.md)
+| [How it works](docs/architecture.md) | Understand the app, with diagrams of every flow |
+| [Developer guide](docs/developer-guide.md) | Run, change and check the code, and see what is still open |
+| [Search quality](docs/search-quality.md) | See what was measured and the known mistakes |
+| [Model trial](docs/model-trial.md) | See why these models were chosen |

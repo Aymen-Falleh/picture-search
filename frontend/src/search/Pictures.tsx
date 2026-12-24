@@ -44,10 +44,15 @@ export function Pictures({ photos, status, found, asked, error, stage, onOpen, o
   }
 
   if (stage) {
-    const hidden = found.results.length - FEATURED;
+    const strong = found.results.filter((r) => r.strong).length;
+    const mixed = strong > 0 && strong < found.results.length;
+    const hidden = found.results.length - (mixed ? Math.min(FEATURED, strong + 8) : FEATURED);
     return (
       <div className="stage-title pointer-events-none relative isolate px-4 pt-6 sm:px-8">
-        <ResultTitle found={found} asked={asked} />
+        <ResultTitle found={found} asked={asked} stage />
+        {!found.results.length && found.closest.length > 0 && (
+          <p id="result-note">Nothing in your library fits. These come closest.</p>
+        )}
         {hidden > 0 && (
           <button type="button" className="link pointer-events-auto absolute top-8 right-8" onClick={onGrid}>
             See all {found.results.length} in the grid
@@ -90,10 +95,12 @@ export function Pictures({ photos, status, found, asked, error, stage, onOpen, o
   );
 }
 
-function ResultTitle({ found, asked }: { found: Found; asked: string }) {
+type TitleProps = { found: Found; asked: string; stage?: boolean };
+
+function ResultTitle({ found, asked, stage = false }: TitleProps) {
   const strong = found.results.filter((r) => r.strong).length;
   return (
-      <header id="result-title" className="mb-6 w-fit" aria-live="polite">
+      <header id="result-title" className={`w-fit ${stage ? "" : "mb-6"}`} aria-live="polite">
       <h1 className="text-5xl sm:text-7xl">
         {strong
           ? `${plural(strong, "picture")} ${strong === 1 ? "matches" : "match"}`

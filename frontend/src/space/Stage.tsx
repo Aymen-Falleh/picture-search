@@ -4,10 +4,12 @@ import * as THREE from "three";
 import { api, fileName, thumb, type Found, type Photo, type SpaceData } from "../lib/api";
 import { setOrigin } from "../lib/origin";
 import { gelColor } from "../ui/Gel";
-import { CAMERA, FEATURED, FOV, Scene, viewHeight, type Box, type Placed } from "./scene";
+import { CAMERA, FEATURED, FOV, Scene, viewHeight, type Box, type Shown } from "./scene";
 
 const HOUSE = "#0d0626";
 const SHARP = 40; // pictures shown with their own, larger image
+
+const EMPTY: Shown = { placed: [], maybe: null };
 
 type Props = {
   photos: Photo[];
@@ -20,7 +22,7 @@ type Props = {
 
 export default function Stage({ photos, found, people, still, onOpen, onFail }: Props) {
   const [space, setSpace] = useState<SpaceData | null>(null);
-  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [{ placed, maybe }, setShown] = useState(EMPTY);
   const names = useMemo(() => new Map(photos.map((p) => [p.id, fileName(p.path)])), [photos]);
   const highlight = useRef<(id: number | null) => void>(() => {});
 
@@ -56,11 +58,16 @@ export default function Stage({ photos, found, people, still, onOpen, onFail }: 
             people={people}
             still={still}
             onOpen={onOpen}
-            onPlaced={setPlaced}
+            onPlaced={setShown}
             highlight={highlight}
           />
         )}
       </Canvas>
+      {found && maybe !== null && (
+        <h2 className="pointer-events-none absolute left-4 text-2xl sm:left-8" style={{ top: maybe }}>
+          These might also fit
+        </h2>
+      )}
       {found && (
         <ul aria-label={found.results.length ? "Matches" : "Closest pictures"}>
           {placed.map(({ id, box }) => (
@@ -174,7 +181,7 @@ type InnerProps = {
   people: number[];
   still: boolean;
   onOpen: (id: number) => void;
-  onPlaced: (placed: Placed[]) => void;
+  onPlaced: (shown: Shown) => void;
   highlight: { current: (id: number | null) => void };
 };
 
@@ -264,7 +271,9 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
   useLayoutEffect(() => {
     const time = performance.now();
     if (found) {
-      const title = document.getElementById("result-title")?.getBoundingClientRect();
+      const title = (
+        document.getElementById("result-note") ?? document.getElementById("result-title")
+      )?.getBoundingClientRect();
       const dock = document.getElementById("dock")?.getBoundingClientRect();
       const side = size.width < 640 ? 16 : 32;
       const top = (title?.bottom ?? 80) + 20;
@@ -274,13 +283,13 @@ function Pictures({ space, photos, found, people, still, onOpen, onPlaced, highl
         width: size.width - side * 2,
         height: Math.max(60, (dock?.top ?? size.height) - top - 12),
       };
-      const placed = world.show(found, area, size, time);
-      featured.current = placed.map((p) => p.id);
-      onPlaced(placed);
+      const shown = world.show(found, area, size, time);
+      featured.current = shown.placed.map((p) => p.id);
+      onPlaced(shown);
       eye.current.goal.set(0, 0, CAMERA);
     } else {
       featured.current = [];
-      onPlaced([]);
+      onPlaced(EMPTY);
       world.goHome(time);
       eye.current.goal.copy(eye.current.rest);
     }

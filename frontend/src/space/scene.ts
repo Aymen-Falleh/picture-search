@@ -12,6 +12,10 @@ const DIM = 260;
 
 export type Box = { left: number; top: number; width: number; height: number };
 export type Placed = { id: number; box: Box };
+/** `maybe` is where the row of possible matches starts, when there are certain ones above it. */
+export type Shown = { placed: Placed[]; maybe: number | null };
+const MAYBE = 8; // possible matches in that row
+const LABEL = 38;
 
 export const viewHeight = (distance: number) => 2 * distance * Math.tan((FOV * Math.PI) / 360);
 
@@ -78,14 +82,28 @@ export class Scene {
   }
 
   /** Lights the matches, brings the best forward into the free area, and dims the rest. */
-  show(found: Found, area: Box, screen: { width: number; height: number }, time: number): Placed[] {
+  show(found: Found, area: Box, screen: { width: number; height: number }, time: number): Shown {
     const exact = found.results.length > 0;
     const chosen = (exact ? found.results : found.closest.map((id) => ({ id, strong: false })))
       .filter((r) => this.at.has(r.id));
     const strong = new Set(chosen.filter((r) => r.strong).map((r) => r.id));
     const ordered = [...chosen.filter((r) => r.strong), ...chosen.filter((r) => !r.strong)];
-    const front = ordered.slice(0, FEATURED).map((r) => r.id);
-    const boxes = fit(front.map((id) => this.ratio[this.at.get(id)!]), area);
+    const shapes = (ids: number[]) => ids.map((id) => this.ratio[this.at.get(id)!]);
+    let front = ordered.slice(0, FEATURED).map((r) => r.id);
+    let boxes: Box[];
+    let maybe: number | null = null;
+    if (strong.size && strong.size < front.length) {
+      const sure = front.slice(0, strong.size);
+      const rest = front.slice(strong.size, strong.size + MAYBE);
+      const low = Math.round((area.height - LABEL) * 0.27);
+      maybe = area.top + area.height - low - LABEL;
+      const above = { ...area, height: maybe - area.top - 12 };
+      boxes = [
+        ...fit(shapes(sure), above),
+        ...fit(shapes(rest), { ...area, top: maybe + LABEL, height: low }),
+      ];
+      front = [...sure, ...rest];
+    } else boxes = fit(shapes(front), area);
     const unit = viewHeight(CAMERA) / screen.height;
 
     const next = this.home.slice();
@@ -93,7 +111,7 @@ export class Scene {
       next[i * 5 + 2] = this.home[i * 5 + 2] - 6;
       next[i * 5 + 4] = 0.05;
     }
-    for (const r of ordered.slice(FEATURED)) next[this.at.get(r.id)! * 5 + 4] = 0.4;
+    for (const r of ordered) next[this.at.get(r.id)! * 5 + 4] = 0.4;
 
     const order = new Map<number, number>();
     front.forEach((id, place) => {
@@ -106,11 +124,11 @@ export class Scene {
       next[i * 5 + 1] = (screen.height / 2 - box.top - box.height / 2) * unit * scale;
       next[i * 5 + 2] = z;
       next[i * 5 + 3] = box.height * unit * scale;
-      next[i * 5 + 4] = strong.has(id) ? 1 : exact ? 0.75 : 0.45;
+      next[i * 5 + 4] = strong.has(id) ? 1 : 0.4;
       order.set(i, place);
     });
     this.cue(next, time, order);
-    return front.map((id, i) => ({ id, box: boxes[i] }));
+    return { placed: front.map((id, i) => ({ id, box: boxes[i] })), maybe };
   }
 
   private cue(target: Float32Array, time: number, order: Map<number, number>) {
@@ -215,12 +233,19 @@ export function fit(ratios: number[], area: Box, gap = 8): Box[] {
     const height = rows.reduce((total, row) => total + row.height, gap * (rows.length - 1));
     return { rows, height };
   };
+  // Rows that would be too tall are shrunk; the arrangement with the largest pictures wins.
   let best = build(24);
-  for (let goal = 28; goal <= Math.min(area.height, 440); goal += 4) {
+  let shrink = 1;
+  let most = 0;
+  for (let goal = 24; goal <= Math.min(area.height, 440); goal += 4) {
     const next = build(goal);
-    if (next.height <= area.height) best = next;
+    const scale = Math.min(1, area.height / next.height);
+    const shown = next.rows.reduce(
+      (total, row) => total + row.items.reduce((sum, i) => sum + ratios[i], 0) * (row.height * scale) ** 2,
+      0,
+    );
+    if (shown > most) [best, shrink, most] = [next, scale, shown];
   }
-  const shrink = Math.min(1, area.height / best.height);
   const boxes: Box[] = [];
   let top = area.top;
   for (const row of best.rows) {

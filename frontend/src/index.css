@@ -177,7 +177,7 @@
   .stage-title::before {
     content: "";
     position: absolute;
-    inset: 0 0 -3rem;
+    inset: 0 0 -1rem;
     z-index: -1;
     background: linear-gradient(
       color-mix(in oklch, var(--color-house) 82%, transparent) 70%,

@@ -1,0 +1,135 @@
+app:
+  url: "http://127.0.0.1:8020/"
+  viewport: { width: 1920, height: 904 }
+  scale: 1
+  zoom: 1.35
+  colorScheme: "dark"
+  setup:
+    - run: "node demo/picture-search/reset.mjs"
+    - { type: "wait", duration: 1500 }
+recording: { outputDir: ".", fps: 30 }
+segments:
+  - id: "grid"
+    intent: "scroll through the whole library, looking for one picture"
+    actions:
+      - { type: "wait", duration: 700 }
+      - { type: "press", key: "F8" }
+      - { type: "wait", duration: 4500 }
+  - id: "space"
+    intent: "the library becomes a space"
+    actions:
+      - type: "click"
+        target: { role: "button", name: "Show space" }
+        done: { visible: "canvas", timeout: 60000 }
+      - { type: "wait", duration: 2600 }
+  - id: "cat-type"
+    intent: "describe a picture"
+    actions:
+      - type: "type"
+        target: { role: "textbox" }
+        text: "a cat on a sofa"
+        delay: 55
+      - { type: "wait", duration: 300 }
+  - id: "cat-found"
+    intent: "matches come forward"
+    actions:
+      - type: "press"
+        key: "Enter"
+        done: { visible: "#result-title", timeout: 60000 }
+      - { type: "wait", duration: 4200 }
+  - id: "cat-open"
+    intent: "open the closest one; the app says why it matched"
+    actions:
+      - type: "click"
+        target: { selector: "[aria-label='Matches'] button >> nth=0" }
+        done: { visible: "dialog[open]", timeout: 60000 }
+      - { type: "wait", duration: 3400 }
+      - type: "press"
+        key: "Escape"
+        done: { hidden: "dialog[open]", timeout: 60000 }
+      - { type: "wait", duration: 500 }
+  - id: "people-open"
+    intent: "faces that belong together, not named yet"
+    actions:
+      - type: "click"
+        target: { role: "link", name: "People & pets" }
+        done: { visible: "h2:has-text('Who are they')", timeout: 60000 }
+      - { type: "wait", duration: 300 }
+      - type: "scroll"
+        target: { selector: "li:has(form):has(button[aria-pressed]) >> nth=2" }
+      - { type: "wait", duration: 1900 }
+  - id: "people-name"
+    intent: "name one group"
+    actions:
+      - type: "type"
+        target: { selector: "li:has(button[aria-pressed]) >> nth=1 >> input" }
+        text: "Christina Koch"
+        delay: 60
+      - type: "click"
+        target: { selector: "li:has(button[aria-pressed]) >> nth=1 >> button:has-text('Save name')" }
+        done: { visible: "summary:has-text('Christina Koch')", timeout: 60000 }
+      - { type: "wait", duration: 350 }
+  - id: "pair-drag"
+    intent: "drag one name onto another"
+    actions:
+      - type: "click"
+        target: { selector: "nav a >> nth=0" }
+        done: { visible: "[data-gel] >> nth=2", timeout: 60000 }
+      - { type: "wait", duration: 1500 }
+      - type: "press"
+        key: "F9"
+        done: { visible: "[data-gel][aria-pressed=true] >> nth=1", timeout: 120000 }
+  - id: "pair-found"
+    intent: "pictures with both of them"
+    actions:
+      - { type: "wait", duration: 4000 }
+  - id: "pair-words"
+    intent: "add words to the names"
+    actions:
+      - type: "type"
+        target: { role: "textbox" }
+        text: "in orange suits"
+        delay: 60
+      - { type: "press", key: "Enter" }
+      - { type: "wait", duration: 4000 }
+  - id: "like"
+    intent: "search with a picture instead of words"
+    actions:
+      - type: "click"
+        target: { role: "button", name: "Clear the search" }
+      - { type: "wait", duration: 900 }
+      - type: "click"
+        target: { role: "button", name: "Search by picture" }
+        done: { visible: "form img[src^=blob]", timeout: 60000 }
+      - { type: "wait", duration: 4800 }
+  - id: "print-type"
+    intent: "ask for a printed word"
+    actions:
+      - type: "click"
+        target: { role: "button", name: "Clear the search" }
+      - { type: "wait", duration: 600 }
+      - type: "type"
+        target: { role: "textbox" }
+        text: "\"population\""
+        delay: 60
+      - { type: "wait", duration: 200 }
+  - id: "print-found"
+    intent: "charts that contain the word"
+    actions:
+      - { type: "press", key: "Enter" }
+      - { type: "wait", duration: 4000 }
+  - id: "none-type"
+    intent: "ask for something that is not there"
+    actions:
+      - type: "type"
+        target: { role: "textbox" }
+        text: "a giraffe"
+        delay: 60
+      - { type: "press", key: "Enter" }
+      - { type: "wait", duration: 3200 }
+  - id: "whole"
+    intent: "back to the whole library"
+    actions:
+      - type: "click"
+        target: { role: "button", name: "Clear the search" }
+      - { type: "wait", duration: 7000 }

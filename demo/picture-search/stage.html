@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bill;src:url(../../frontend/node_modules/@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2);font-weight:1 1000}
+@font-face{font-family:Sans;src:url(../../frontend/node_modules/@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2);font-weight:1 1000}
+*{box-sizing:border-box;margin:0}
+:root{--house:#0e082a;--tungsten:oklch(.95 .035 85);--dim:oklch(.79 .045 290);--gel:oklch(.82 .16 75)}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--house);color:var(--tungsten);font-family:Bill;-webkit-font-smoothing:antialiased}
+#shot{position:absolute;left:0;top:176px;width:1920px;height:904px;display:block}
+#band{position:absolute;inset:0 0 auto;height:176px;padding:14px 43px 0;display:flex;align-items:center;background:var(--house)}
+#cap{font-size:104px;font-weight:750;letter-spacing:-.012em;line-height:1;white-space:nowrap}
+.w{display:inline-block;white-space:pre}
+.lit{color:var(--gel)}
+#outro{position:absolute;inset:0;background:var(--house);padding:0 160px;display:flex;flex-direction:column;justify-content:center}
+#o1{font-size:236px;font-weight:750;line-height:.95;letter-spacing:-.018em;max-width:1150px}
+#o2{font:500 46px/1.4 Sans;margin-top:52px}
+#o3{position:absolute;left:160px;bottom:84px;font:450 28px/1.5 Sans;color:var(--dim)}
+</style>
+<img id="shot">
+<div id="band"><div id="cap"></div></div>
+<div id="outro"><div id="o1"></div><p id="o2">Free. Runs in Docker on an ordinary laptop. Your photos never leave it.</p>
+<p id="o3">Every result shown is real. Recorded on a test library of 287 openly licensed pictures; credits are in the project.</p></div>
+<script>
+const $=id=>document.getElementById(id), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const out=x=>1-Math.pow(1-clamp(x),4), io=x=>{x=clamp(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2};
+// "plain *lit*": words come up one by one like lamps, the lit ones last
+function build(el,text){el.replaceChildren();text.split(/(\*[^*]+\*)/).filter(Boolean).forEach(part=>{
+  const lit=part[0]==="*";(lit?part.slice(1,-1):part).split(/(?<=\s)/).forEach(w=>{const s=document.createElement("span");s.className=lit?"w lit":"w";s.textContent=w;el.append(s)})})}
+function light(el,t,step=.055){let wait=0;[...el.children].forEach((s,i)=>{if(s.classList.contains("lit")&&!wait)wait=.38;const k=out((t-wait-i*step)/.45);s.style.opacity=k;s.style.transform=`translateY(${(1-k)*16}px)`})}
+let E,last="";
+window.load=e=>{E=e;build($("o1"),"Find the photo *you remember.*");return Promise.all([document.fonts.load("750 50px Bill"),document.fonts.load("500 50px Sans")])};
+window.seek=async(t,src)=>{
+  const c=E.caps.findLast(c=>t>=c.at)??E.caps[0];
+  if(last!==c.text){build($("cap"),c.text);last=c.text}
+  // the first caption is there from the first frame, so the poster and a paused video already say something
+  light($("cap"),c===E.caps[0]?t+3:t-c.at); $("cap").style.opacity=1-clamp((t-c.to+.18)/.18);
+  const o=t-E.end+.5; $("outro").style.opacity=io(o/.9); $("outro").style.visibility=o<=0?"hidden":"visible";
+  light($("o1"),o-.7,.08); [["o2",2],["o3",2.7]].forEach(([i,d])=>$(i).style.opacity=out((o-d)/.6));
+  const im=$("shot");if(im.dataset.s!==src){im.src=src;im.dataset.s=src;await im.decode()}
+};
+</script>

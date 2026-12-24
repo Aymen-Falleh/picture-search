@@ -1,0 +1,7 @@
+.work/
+.ndemo/
+audio/
+*.srt
+picture-search/recording.mp4
+picture-search/render.log
+error-*.png

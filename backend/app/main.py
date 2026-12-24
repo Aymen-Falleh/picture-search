@@ -5,11 +5,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import index, photos, search, subjects
+from app.api import index, photos, search, space, subjects
 from app.config import get_settings
 from app.db import init_db
 from app.indexing.stages import build_indexer
 from app.search.service import SearchService
+from app.space import Space
 
 
 @asynccontextmanager
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     )
     app.state.indexer = build_indexer()
     app.state.search = SearchService()
+    app.state.space = Space()
     # There is no login, so other websites open in the browser must not reach this app.
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
@@ -48,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(index.router)
     app.include_router(photos.router)
     app.include_router(search.router)
+    app.include_router(space.router)
     app.include_router(subjects.router)
     if settings.static_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="web")

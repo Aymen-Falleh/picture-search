@@ -10,7 +10,7 @@ factor. Speed on screen is the speed of the app on the laptop it was built on.
 
 ## Rebuild
 
-Needs ffmpeg, the `ndemo` skill in `~/tools/ndemo`, and a **test library** on
+Needs ffmpeg, the `ndemo` screen recorder in `~/tools/ndemo` (not included here), and a **test library** on
 `127.0.0.1:8020`, because `reset.mjs` deletes all named people except the two it starts with
 (Victor Glover and Reid Wiseman). Do not point it at your own library.
 

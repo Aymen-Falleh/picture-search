@@ -65,3 +65,7 @@ flowchart LR
 | [Developer guide](docs/developer-guide.md) | Run, change and check the code, and see what is still open |
 | [Search quality](docs/search-quality.md) | See what was measured and the known mistakes |
 | [Model trial](docs/model-trial.md) | See why these models were chosen |
+
+## License
+
+[MIT](LICENSE). The models and test pictures keep their own licenses: see [model trial](docs/model-trial.md) and [picture credits](demo/CREDITS.md).

@@ -110,5 +110,5 @@ Pictures, face data, models and `.env` are ignored by git and must stay out of i
 ## Other documents
 - [Search quality](search-quality.md): what was measured, and known mistakes
 - [Model trial](model-trial.md): why these models
-- [Project brief](../PROJECT-BRIEF.md), [product](../PRODUCT.md), [design](../DESIGN.md): what was asked for, and the look
+- [Product](../PRODUCT.md) and [design](../DESIGN.md): who it is for, and the look
 - [Demo video](../demo/README.md): how to record it again
